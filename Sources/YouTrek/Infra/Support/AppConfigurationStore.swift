@@ -307,6 +307,13 @@ struct AppConfigurationStore: @unchecked Sendable {
         loadTokenResult(allowInteraction: allowInteraction).token
     }
 
+    /// Background readers must use the account associated with their server URL.
+    func loadToken(for accountID: UUID) -> String? {
+        guard let data = try? loadTokenData(account: tokenAccountKey(for: accountID), allowInteraction: false)
+        else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     func loadTokenResult(allowInteraction: Bool = false) -> (token: String?, error: String?) {
         guard let accountID = activeAccountID() else { return (nil, nil) }
         let tokenKey = tokenAccountKey(for: accountID)
@@ -339,8 +346,54 @@ struct AppConfigurationStore: @unchecked Sendable {
         return (nil, nil)
     }
 
+    // A server can have several users. Only adopt a legacy account without
+    // profile data if its stored token matches the one we just verified.
+    static func verifiedAccountIndex(in accounts: [StoredAccount], baseURL: URL, userID: String,
+                                     login: String?, matchesToken: (UUID) -> Bool) -> Int? {
+        let candidates = accounts.indices.filter { index in
+            let account = accounts[index]
+            guard account.authMethod == .token, let url = account.apiBaseURL else { return false }
+            let api = StoredAccount.apiEndpoint(for: url)
+            return api.scheme?.lowercased() == baseURL.scheme?.lowercased()
+                && api.host?.lowercased() == baseURL.host?.lowercased()
+                && api.port == baseURL.port && api.pathComponents == baseURL.pathComponents
+        }
+        if let match = candidates.first(where: { accounts[$0].userID == userID }) { return match }
+        return candidates.first { index in
+            let account = accounts[index]
+            guard account.userID?.isEmpty != false else { return false }
+            if let name = account.login, !name.isEmpty { return name == login }
+            return matchesToken(account.id)
+        }
+    }
+
+    func saveVerifiedToken(_ token: String, baseURL: URL, userID: String, login: String?,
+                           displayName: String?, activate: Bool) throws -> StoredAccount {
+        var accounts = loadStoredAccounts()
+        let server = normalizeBaseURL(baseURL)
+        let index = Self.verifiedAccountIndex(in: accounts, baseURL: baseURL, userID: userID, login: login) {
+            loadToken(for: $0) == token
+        }
+        var account = index.map { accounts[$0] } ?? StoredAccount(baseURL: server)
+        account.baseURL = server
+        account.userID = userID
+        account.login = login
+        account.displayName = displayName
+        account.lastUsedAt = .now
+        try save(token: token, for: account.id)
+        if let index { accounts[index] = account } else { accounts.append(account) }
+        let shouldActivate = activate || cachedActiveAccountID() == nil
+        saveStoredAccounts(accounts)
+        if shouldActivate { saveActiveAccountID(account.id) }
+        return account
+    }
+
     func save(token: String) throws {
         guard let accountID = activeAccountID() else { return }
+        try save(token: token, for: accountID)
+    }
+
+    private func save(token: String, for accountID: UUID) throws {
         let data = Data(token.utf8)
         let tokenKey = tokenAccountKey(for: accountID)
         try keychain.save(data: data, account: tokenKey)

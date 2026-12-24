@@ -1,20 +1,16 @@
 import Foundation
 import Combine
-import SwiftUI
-import AppKit
 
-struct TodoUncommittedChange: Identifiable, Equatable, Sendable {
-    let id: UUID
-    let summary: String
-    let createdAt: Date
+struct IssuePrefill: Equatable, Sendable {
+    let queueAsUncommitted: Bool
+    var title = ""
+    var description = ""
 }
 
 @MainActor
 final class AppContainer: ObservableObject {
     let appState: AppState
     let issueComposer: IssueComposer
-    let commandPalette: CommandPaletteCoordinator
-    let router: WindowRouter
     var syncCoordinator: SyncCoordinator
     var issueDraftStore: IssueDraftStore
     let authRepository: AuthRepository
@@ -79,8 +75,6 @@ final class AppContainer: ObservableObject {
     private init(
         appState: AppState,
         issueComposer: IssueComposer,
-        commandPalette: CommandPaletteCoordinator,
-        router: WindowRouter,
         syncCoordinator: SyncCoordinator,
         issueDraftStore: IssueDraftStore,
         authRepository: AuthRepository,
@@ -99,8 +93,6 @@ final class AppContainer: ObservableObject {
     ) {
         self.appState = appState
         self.issueComposer = issueComposer
-        self.commandPalette = commandPalette
-        self.router = router
         self.syncCoordinator = syncCoordinator
         self.issueDraftStore = issueDraftStore
         self.authRepository = authRepository
@@ -142,9 +134,7 @@ final class AppContainer: ObservableObject {
 
         logStartupPhase("AppContainer.live start")
         let state = AppState()
-        let router = WindowRouter()
         let composer = IssueComposer()
-        let palette = CommandPaletteCoordinator(router: router, appState: state)
         let configurationStore = AppConfigurationStore()
         logStartupPhase("Configuration store ready")
         let activeAccount = configurationStore.cachedActiveAccount()
@@ -200,7 +190,7 @@ final class AppContainer: ObservableObject {
                 let resolvedID = updatedIssue?.readableID.trimmingCharacters(in: .whitespacesAndNewlines) ?? fallbackID
                 let message = resolvedID.isEmpty ? "Issue updated" : "Issue \(resolvedID) updated"
                 await MainActor.run {
-                    state?.showToast(message)
+                    state?.publishNotice(message)
                     if !resolvedID.isEmpty {
                         state?.recordIssueDetailRefresh(readableID: resolvedID)
                     }
@@ -210,8 +200,6 @@ final class AppContainer: ObservableObject {
         let container = AppContainer(
             appState: state,
             issueComposer: composer,
-            commandPalette: palette,
-            router: router,
             syncCoordinator: sync,
             issueDraftStore: draftStore,
             authRepository: authSwitcher,
@@ -236,9 +224,7 @@ final class AppContainer: ObservableObject {
 
     static let preview: AppContainer = {
         let state = AppState()
-        let router = WindowRouter()
         let composer = IssueComposer()
-        let palette = CommandPaletteCoordinator(router: router, appState: state)
         let authRepository = PreviewAuthRepository()
         let issueRepository = PreviewIssueRepository()
         let store = AppConfigurationStore()
@@ -275,7 +261,7 @@ final class AppContainer: ObservableObject {
                 let resolvedID = updatedIssue?.readableID.trimmingCharacters(in: .whitespacesAndNewlines) ?? fallbackID
                 let message = resolvedID.isEmpty ? "Issue updated" : "Issue \(resolvedID) updated"
                 await MainActor.run {
-                    state?.showToast(message)
+                    state?.publishNotice(message)
                     if !resolvedID.isEmpty {
                         state?.recordIssueDetailRefresh(readableID: resolvedID)
                     }
@@ -285,8 +271,6 @@ final class AppContainer: ObservableObject {
         return AppContainer(
             appState: state,
             issueComposer: composer,
-            commandPalette: palette,
-            router: router,
             syncCoordinator: sync,
             issueDraftStore: draftStore,
             authRepository: authSwitcher,
@@ -460,10 +444,7 @@ final class AppContainer: ObservableObject {
         draftSaveTask = nil
         issueComposer.resetDraft()
         appState.updateSyncActivity(isSyncing: false, label: nil)
-        appState.updateSearch(query: "")
         appState.activeConflict = nil
-        appState.activeNewIssueDialog = nil
-        appState.activeCommandPalette = nil
         appState.replaceIssues(with: [])
         appState.resetIssueSeenUpdates()
         appState.resetIssueDetails()
@@ -992,10 +973,14 @@ final class AppContainer: ObservableObject {
     }
 
     func issueWebURL(readableID: String) -> URL? {
+        Self.issueWebURL(readableID: readableID, baseURL: configurationStore.loadBaseURL())
+    }
+
+    static func issueWebURL(readableID: String, baseURL: URL?) -> URL? {
         let trimmedID = readableID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedID.isEmpty else { return nil }
-        guard let apiBase = configurationStore.loadBaseURL() else { return nil }
-        var uiBase = apiBase
+        guard !trimmedID.isEmpty, var uiBase = baseURL,
+              let scheme = uiBase.scheme?.lowercased(), ["https", "http"].contains(scheme),
+              uiBase.host != nil else { return nil }
         if uiBase.lastPathComponent.lowercased() == "api" {
             uiBase.deleteLastPathComponent()
         }
@@ -1004,30 +989,10 @@ final class AppContainer: ObservableObject {
         return uiBase
     }
 
-    func openBoardInWeb(_ item: SidebarItem) {
-        guard let url = boardWebURL(for: item) else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    func openIssueInWeb(_ issue: IssueSummary) {
-        guard let url = issueWebURL(for: issue) else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    func openIssueReadableIDInWeb(_ readableID: String) {
-        guard let url = issueWebURL(readableID: readableID) else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    func activateToast(_ toast: ToastNotice) {
-        guard let issue = toast.issueToOpen else { return }
-        appState.dismissToast()
-        openIssueFromToast(issue)
-    }
-
-    func openIssueFromToast(_ issue: IssueSummary) {
-        NSApp?.activate(ignoringOtherApps: true)
-        presentIssueInInspector(issue)
+    func selectNoticeIssue(_ notice: OperationNotice) {
+        guard let issue = notice.issueToOpen else { return }
+        appState.clearNotice()
+        selectIssue(issue)
         Task { [weak self] in
             await self?.loadIssueDetail(for: issue)
         }
@@ -1037,10 +1002,10 @@ final class AppContainer: ObservableObject {
         let normalized = normalizeIssueReadableID(readableID)
         guard !normalized.isEmpty else { return }
         guard let issue = await resolveIssueByReadableID(normalized) else {
-            appState.showToast("Issue \(normalized) not found")
+            appState.publishNotice("Issue \(normalized) not found")
             return
         }
-        presentIssueInInspector(issue)
+        selectIssue(issue)
         await loadIssueDetail(for: issue)
     }
 
@@ -1086,9 +1051,9 @@ final class AppContainer: ObservableObject {
 
         if failedEntries.isEmpty {
             let message = committedCount == 1 ? "Committed 1 change" : "Committed \(committedCount) changes"
-            appState.showToast(message)
+            appState.publishNotice(message)
         } else {
-            appState.showToast("Committed \(committedCount), failed \(failedEntries.count)")
+            appState.publishNotice("Committed \(committedCount), failed \(failedEntries.count)")
         }
     }
 
@@ -1166,7 +1131,7 @@ final class AppContainer: ObservableObject {
         let created = try await syncCoordinator.enqueue(label: "Create issue") {
             try await self.issueRepositorySwitcher.createIssue(draft: draft)
         }
-        registerCreatedIssue(created, showToast: false)
+        registerCreatedIssue(created, publishNotice: false)
         scheduleIssueListRefreshAfterCreation()
         await linkSubIssueIfNeeded(parentReadableID: draft.parentIssueReadableID, childIssue: created)
         await uploadDraftAttachmentsIfNeeded(draft: draft, issue: created)
@@ -1246,7 +1211,7 @@ final class AppContainer: ObservableObject {
         } catch {
             let message = "Failed to update issue: \(error.localizedDescription)"
             print(message)
-            appState.showToast(message)
+            appState.publishNotice(message)
         }
     }
 
@@ -1336,45 +1301,23 @@ final class AppContainer: ObservableObject {
         }
     }
 
-    func presentNewIssueDialog(title: String = "") {
-        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        appState.presentNewIssueDialog(state: NewIssueDialogState(title: trimmedTitle))
-    }
-
-    func presentNewIssueDialog(fromSelectedText selectedText: String?) {
-        presentNewIssueDialog(fromSelectedText: selectedText, queueAsUncommitted: false)
-    }
-
-    func presentNewIssueDialog(fromSelectedText selectedText: String?, queueAsUncommitted: Bool) {
-        appState.presentNewIssueDialog(
-            state: Self.newIssueDialogState(
-                fromSelectedText: selectedText,
-                queueAsUncommitted: queueAsUncommitted
-            )
-        )
-    }
-
-    func presentNewIssueDialog(state: NewIssueDialogState) {
-        appState.presentNewIssueDialog(state: state)
-    }
-
-    static func newIssueDialogState(
+    static func issuePrefill(
         fromSelectedText selectedText: String?,
         queueAsUncommitted: Bool = false
-    ) -> NewIssueDialogState {
+    ) -> IssuePrefill {
         guard let normalizedSelection = normalizeSelectedText(selectedText) else {
-            return NewIssueDialogState(queueAsUncommitted: queueAsUncommitted)
+            return IssuePrefill(queueAsUncommitted: queueAsUncommitted)
         }
 
         let title = issueTitlePrefill(from: normalizedSelection)
         if normalizedSelection.contains("\n") || normalizedSelection.count > selectedTextIssueTitleLimit {
-            return NewIssueDialogState(
+            return IssuePrefill(
                 queueAsUncommitted: queueAsUncommitted,
                 title: title,
                 description: normalizedSelection
             )
         }
-        return NewIssueDialogState(
+        return IssuePrefill(
             queueAsUncommitted: queueAsUncommitted,
             title: normalizedSelection
         )
@@ -1414,7 +1357,7 @@ final class AppContainer: ObservableObject {
         _ created: IssueSummary,
         removeDraftID: UUID? = nil,
         resetComposer: Bool = false,
-        showToast: Bool = true
+        publishNotice: Bool = true
     ) {
         appState.updateIssue(created)
         if let removeDraftID {
@@ -1424,8 +1367,8 @@ final class AppContainer: ObservableObject {
             issueComposer.resetDraft()
         }
         markIssueSeen(created)
-        if showToast {
-            appState.showToast("Issue \(created.readableID) created", issueToOpen: created)
+        if publishNotice {
+            appState.publishNotice("Issue \(created.readableID) created", issueToOpen: created)
         }
     }
 
@@ -1483,15 +1426,14 @@ final class AppContainer: ObservableObject {
         appState.setIssuesLoading(false)
     }
 
-    private func presentIssueInInspector(_ issue: IssueSummary) {
-        appState.setInspectorVisible(true)
+    private func selectIssue(_ issue: IssueSummary) {
         appState.selectedDraftID = nil
         appState.selectedIssue = issue
         appState.selectedIssueIDs = [issue.id]
         markIssueSeen(issue)
     }
 
-    func submitDraftFromDialog(_ draft: IssueDraft, queueAsUncommitted: Bool = false) {
+    func submitDraft(_ draft: IssueDraft, queueAsUncommitted: Bool = false) {
         if queueAsUncommitted {
             enqueueTodoUncommittedOperation(
                 summary: queuedIssueCreationSummary(for: draft),
@@ -1501,7 +1443,7 @@ final class AppContainer: ObservableObject {
             let message = pendingCount == 1
                 ? "Queued 1 uncommitted change"
                 : "Queued \(pendingCount) uncommitted changes"
-            appState.showToast(message)
+            appState.publishNotice(message)
             return
         }
         Task { [weak self] in
@@ -1689,7 +1631,7 @@ final class AppContainer: ObservableObject {
             let created = try await todoListStore.createDocument(named: resolvedName)
             await refreshTodoLists(preferredSelectionID: "todo-list:\(created.id.uuidString)")
         } catch {
-            appState.showToast("Failed to create todo list")
+            appState.publishNotice("Failed to create todo list")
         }
     }
 
@@ -1700,7 +1642,7 @@ final class AppContainer: ObservableObject {
             try await todoListStore.renameDocument(id: id, to: trimmedName)
             await refreshTodoLists(preferredSelectionID: "todo-list:\(id.uuidString)")
         } catch {
-            appState.showToast("Failed to rename todo list")
+            appState.publishNotice("Failed to rename todo list")
         }
     }
 
@@ -1709,7 +1651,7 @@ final class AppContainer: ObservableObject {
             try await todoListStore.deleteDocument(id: id)
             await refreshTodoLists(preferredSelectionID: nil)
         } catch {
-            appState.showToast("Failed to delete todo list")
+            appState.publishNotice("Failed to delete todo list")
         }
     }
 
@@ -1732,7 +1674,7 @@ final class AppContainer: ObservableObject {
                 rebuildSidebar(preferredSelectionID: "todo-list:\(id.uuidString)")
             }
         } catch {
-            appState.showToast("Failed to save todo list")
+            appState.publishNotice("Failed to save todo list")
         }
     }
 
@@ -1744,7 +1686,7 @@ final class AppContainer: ObservableObject {
                 preferredFileExtension: preferredFileExtension
             )
         } catch {
-            appState.showToast("Failed to save pasted image")
+            appState.publishNotice("Failed to save pasted image")
             return nil
         }
     }
@@ -1841,20 +1783,7 @@ final class AppContainer: ObservableObject {
     }
 
     func validateManualToken(baseURL: URL, token: String) async throws -> YouTrackTokenValidationUser {
-        let apiBaseURL = Self.apiBaseURL(from: baseURL)
-        let tokenProvider = YouTrackAPITokenProvider.constant(token)
-        let configuration = YouTrackAPIConfiguration(baseURL: apiBaseURL, tokenProvider: tokenProvider)
-        let client = YouTrackAPIClient(configuration: configuration, session: .shared, monitor: networkMonitor)
-        let queryItems = [URLQueryItem(name: "fields", value: "id,login,name,fullName")]
-        if AppDebugSettings.verboseRequestLogging {
-            LoggingService.networking.debug("Token validation: requesting users/me at \(apiBaseURL.absoluteString, privacy: .public).")
-        }
-        let data = try await client.get(path: "users/me", queryItems: queryItems)
-        let user = try JSONDecoder().decode(YouTrackTokenValidationUser.self, from: data)
-        if AppDebugSettings.verboseRequestLogging {
-            LoggingService.networking.debug("Token validation: success for user \(user.displayName ?? "unknown", privacy: .public).")
-        }
-        return user
+        try await YouTrackTokenValidationUser.validate(baseURL: baseURL, token: token, monitor: networkMonitor)
     }
 
     struct ManualTokenSaveOutcome: Sendable {
@@ -1870,7 +1799,7 @@ final class AppContainer: ObservableObject {
         shouldResetInitialSyncState: Bool = true,
         shouldBootstrap: Bool = true
     ) async -> ManualTokenSaveOutcome {
-        let apiBaseURL = Self.apiBaseURL(from: baseURL)
+        let apiBaseURL = StoredAccount.apiEndpoint(for: baseURL)
 
         if shouldResetInitialSyncState {
             resetInitialSyncState()
@@ -1932,7 +1861,7 @@ final class AppContainer: ObservableObject {
     }
 
     func setBaseURL(_ url: URL) {
-        let apiBaseURL = Self.apiBaseURL(from: url)
+        let apiBaseURL = StoredAccount.apiEndpoint(for: url)
         _ = configurationStore.upsertAccount(
             baseURL: apiBaseURL,
             authMethod: .oauth,
@@ -2170,7 +2099,34 @@ final class AppContainer: ObservableObject {
     }
 }
 
+extension AppConfigurationStore {
+    func connectAccount(url: URL, token: String, activate: Bool) async throws -> StoredAccount {
+        let apiURL = StoredAccount.apiEndpoint(for: url)
+        let profile = try await YouTrackTokenValidationUser.validate(baseURL: apiURL, token: token)
+        guard let id = profile.id, !id.isEmpty else { throw YouTrackAPIError.invalidResponse }
+        return try saveVerifiedToken(token, baseURL: apiURL, userID: id, login: profile.login,
+                                     displayName: profile.displayName, activate: activate)
+    }
+}
+
 struct YouTrackTokenValidationUser: Decodable, Sendable {
+    static func validate(baseURL: URL, token: String, monitor: NetworkRequestMonitor? = nil) async throws -> Self {
+        let apiBaseURL = StoredAccount.apiEndpoint(for: baseURL)
+        let tokenProvider = YouTrackAPITokenProvider.constant(token)
+        let configuration = YouTrackAPIConfiguration(baseURL: apiBaseURL, tokenProvider: tokenProvider)
+        let client = YouTrackAPIClient(configuration: configuration, session: .shared, monitor: monitor)
+        let queryItems = [URLQueryItem(name: "fields", value: "id,login,name,fullName")]
+        if AppDebugSettings.verboseRequestLogging {
+            LoggingService.networking.debug("Token validation: requesting users/me at \(apiBaseURL.absoluteString, privacy: .public).")
+        }
+        let data = try await client.get(path: "users/me", queryItems: queryItems)
+        let user = try JSONDecoder().decode(YouTrackTokenValidationUser.self, from: data)
+        if AppDebugSettings.verboseRequestLogging {
+            LoggingService.networking.debug("Token validation: success for user \(user.displayName ?? "unknown", privacy: .public).")
+        }
+        return user
+    }
+
     let id: String?
     let login: String?
     let name: String?
@@ -2202,13 +2158,6 @@ private enum AttachmentDownloadError: LocalizedError {
 }
 
 private extension AppContainer {
-    static func apiBaseURL(from baseURL: URL) -> URL {
-        if baseURL.lastPathComponent.lowercased() == "api" {
-            return baseURL
-        }
-        return baseURL.appendingPathComponent("api")
-    }
-
     static func requiresSetupForInitialPresentation(activeAccount: StoredAccount?) -> Bool {
         guard let activeAccount else { return true }
         switch activeAccount.authMethod {
@@ -3051,24 +3000,6 @@ private extension AppContainer {
 }
 
 @MainActor
-final class WindowRouter: ObservableObject {
-    @Published var pendingIssueToOpen: IssueSummary?
-    @Published var shouldOpenNewIssueWindow: Bool = false
-
-    func openIssueDetail(issue: IssueSummary) {
-        pendingIssueToOpen = issue
-    }
-
-    func openNewIssueWindow() {
-        shouldOpenNewIssueWindow = true
-    }
-
-    func consumeNewIssueWindowFlag() {
-        shouldOpenNewIssueWindow = false
-    }
-}
-
-@MainActor
 final class IssueComposer: ObservableObject {
     @Published var draftTitle: String = ""
     @Published var draftDescription: String = ""
@@ -3269,21 +3200,6 @@ final class IssueComposer: ObservableObject {
     private func normalizedDraftFields(excluding excludedNames: [String]) -> [IssueDraftField] {
         let excluded = Set(excludedNames.map { $0.lowercased() })
         return draftFields.filter { !excluded.contains($0.normalizedName) && !$0.value.isEmpty }
-    }
-}
-
-@MainActor
-final class CommandPaletteCoordinator {
-    private let router: WindowRouter
-    private let appState: AppState
-
-    init(router: WindowRouter, appState: AppState) {
-        self.router = router
-        self.appState = appState
-    }
-
-    func open() {
-        appState.presentCommandPalette()
     }
 }
 
@@ -3597,191 +3513,5 @@ private struct PreviewIssueBoardRepository: IssueBoardRepository {
             return match
         }
         throw YouTrackAPIError.invalidResponse
-    }
-}
-
-actor TodoListMarkdownStore {
-    private let fileManager: FileManager
-    private let directoryURL: URL
-
-    init(accountID: UUID?, fileManager: FileManager = .default, baseDirectory: URL? = nil) {
-        self.fileManager = fileManager
-        let resolvedBaseDirectory: URL
-        if let baseDirectory {
-            resolvedBaseDirectory = baseDirectory
-        } else if let appSupportDirectory = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-            resolvedBaseDirectory = appSupportDirectory
-        } else {
-            resolvedBaseDirectory = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-        }
-        var directory = resolvedBaseDirectory
-            .appendingPathComponent("YouTrek", isDirectory: true)
-            .appendingPathComponent("TodoLists", isDirectory: true)
-        directory.appendPathComponent(accountID?.uuidString ?? "default", isDirectory: true)
-        self.directoryURL = directory
-    }
-
-    func listDocuments() throws -> [TodoListDocument] {
-        try ensureDirectoryExists()
-        let fileURLs = try fileManager.contentsOfDirectory(
-            at: directoryURL,
-            includingPropertiesForKeys: [.contentModificationDateKey],
-            options: [.skipsHiddenFiles]
-        )
-        let markdownURLs = fileURLs.filter { $0.pathExtension.lowercased() == "md" }
-        let documents = markdownURLs.compactMap { document(from: $0) }
-        return documents.sorted { lhs, rhs in
-            if lhs.updatedAt != rhs.updatedAt {
-                return lhs.updatedAt > rhs.updatedAt
-            }
-            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-        }
-    }
-
-    func createDocument(named name: String) throws -> TodoListDocument {
-        try ensureDirectoryExists()
-        let id = UUID()
-        let fileURL = documentURL(for: id)
-        let markdown = "# \(name)\n\n"
-        try markdown.write(to: fileURL, atomically: true, encoding: .utf8)
-        guard let document = document(from: fileURL) else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        return document
-    }
-
-    func renameDocument(id: UUID, to name: String) throws {
-        let markdown = (try? loadMarkdown(id: id)) ?? ""
-        let updated = replacingTopLevelTitle(in: markdown, with: name)
-        try saveMarkdown(id: id, markdown: updated)
-    }
-
-    func deleteDocument(id: UUID) throws {
-        let fileURL = documentURL(for: id)
-        if fileManager.fileExists(atPath: fileURL.path) {
-            try fileManager.removeItem(at: fileURL)
-        }
-        let attachmentsDirectory = attachmentsDirectoryURL(for: id)
-        if fileManager.fileExists(atPath: attachmentsDirectory.path) {
-            try fileManager.removeItem(at: attachmentsDirectory)
-        }
-    }
-
-    func loadMarkdown(id: UUID) throws -> String {
-        let fileURL = documentURL(for: id)
-        guard fileManager.fileExists(atPath: fileURL.path) else { return "" }
-        return try String(contentsOf: fileURL, encoding: .utf8)
-    }
-
-    func saveMarkdown(id: UUID, markdown: String) throws {
-        try ensureDirectoryExists()
-        let fileURL = documentURL(for: id)
-        try markdown.write(to: fileURL, atomically: true, encoding: .utf8)
-    }
-
-    func saveImageAttachment(id: UUID, data: Data, preferredFileExtension: String) throws -> String {
-        try ensureDirectoryExists()
-        let extensionValue = normalizedAttachmentFileExtension(preferredFileExtension)
-        let fileName = "\(UUID().uuidString).\(extensionValue)"
-        let attachmentsDirectory = attachmentsDirectoryURL(for: id)
-        if !fileManager.fileExists(atPath: attachmentsDirectory.path) {
-            try fileManager.createDirectory(at: attachmentsDirectory, withIntermediateDirectories: true)
-        }
-        let fileURL = attachmentsDirectory.appendingPathComponent(fileName, isDirectory: false)
-        try data.write(to: fileURL, options: .atomic)
-        return fileName
-    }
-
-    func loadImageAttachment(id: UUID, reference: String) throws -> Data? {
-        let normalizedReference = normalizedAttachmentReference(reference)
-        guard !normalizedReference.isEmpty else { return nil }
-        let fileURL = attachmentsDirectoryURL(for: id).appendingPathComponent(normalizedReference, isDirectory: false)
-        guard fileManager.fileExists(atPath: fileURL.path) else { return nil }
-        return try Data(contentsOf: fileURL)
-    }
-
-    private func documentURL(for id: UUID) -> URL {
-        directoryURL.appendingPathComponent("\(id.uuidString).md", isDirectory: false)
-    }
-
-    private func attachmentsDirectoryURL(for id: UUID) -> URL {
-        directoryURL.appendingPathComponent("\(id.uuidString).assets", isDirectory: true)
-    }
-
-    private func ensureDirectoryExists() throws {
-        if !fileManager.fileExists(atPath: directoryURL.path) {
-            try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        }
-    }
-
-    private func document(from url: URL) -> TodoListDocument? {
-        let baseName = url.deletingPathExtension().lastPathComponent
-        guard let id = UUID(uuidString: baseName) else { return nil }
-        let markdown = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-        let name = parsedName(from: markdown, fallbackID: id)
-        let values = try? url.resourceValues(forKeys: [.contentModificationDateKey])
-        let updatedAt = values?.contentModificationDate ?? Date.distantPast
-        return TodoListDocument(id: id, name: name, fileName: url.lastPathComponent, updatedAt: updatedAt)
-    }
-
-    private func parsedName(from markdown: String, fallbackID: UUID) -> String {
-        let lines = markdown.split(whereSeparator: \.isNewline)
-        for line in lines {
-            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else { continue }
-            if trimmed.hasPrefix("#") {
-                let title = trimmed.drop { $0 == "#" || $0.isWhitespace }.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !title.isEmpty {
-                    return title
-                }
-            }
-            break
-        }
-        return "Todo \(fallbackID.uuidString.prefix(4))"
-    }
-
-    private func replacingTopLevelTitle(in markdown: String, with name: String) -> String {
-        let normalizedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalizedName.isEmpty else { return markdown }
-        var lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        for index in lines.indices {
-            let trimmed = lines[index].trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty {
-                continue
-            }
-            if trimmed.hasPrefix("#") {
-                lines[index] = "# \(normalizedName)"
-                return lines.joined(separator: "\n")
-            }
-            break
-        }
-        if markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "# \(normalizedName)\n\n"
-        }
-        return "# \(normalizedName)\n\n\(markdown)"
-    }
-
-    private func normalizedAttachmentReference(_ value: String) -> String {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "" }
-        let raw: String
-        if trimmed.hasPrefix("todo-attachment://") {
-            raw = String(trimmed.dropFirst("todo-attachment://".count))
-        } else if trimmed.hasPrefix("todo-attachment:") {
-            raw = String(trimmed.dropFirst("todo-attachment:".count))
-        } else {
-            raw = trimmed
-        }
-        let cleaned = raw.replacingOccurrences(of: "\\", with: "/")
-        return cleaned.split(separator: "/").last.map(String.init) ?? cleaned
-    }
-
-    private func normalizedAttachmentFileExtension(_ raw: String) -> String {
-        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789")
-        let normalized = raw
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-            .filter { allowed.contains($0) }
-        return normalized.isEmpty ? "png" : normalized
     }
 }

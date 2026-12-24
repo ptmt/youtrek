@@ -1,5 +1,19 @@
 import Foundation
-import SwiftUI
+
+/// The literal workflow label can be more specific than the normalized IssueStatus.
+struct IssuePreview: Equatable, Sendable {
+    let readableID: String
+    let title: String
+    let status: String
+}
+
+extension IssuePreview {
+    init(summary: IssueSummary) {
+        self.init(readableID: summary.readableID, title: summary.title,
+                  status: summary.fieldValues(named: "State").first
+                    ?? summary.fieldValues(named: "Status").first ?? summary.status.displayName)
+    }
+}
 
 struct IssueSummary: Identifiable, Hashable, Sendable, Codable {
     let id: UUID
@@ -239,20 +253,6 @@ enum IssuePriority: Hashable, Sendable, Codable, RawRepresentable {
         }
     }
 
-    var iconName: String {
-        switch semantic {
-        case .critical: return "exclamationmark.triangle.fill"
-        case .high: return "exclamationmark.circle.fill"
-        case .normal: return "circle"
-        case .low: return "arrow.down.circle"
-        case .custom: return "circle"
-        }
-    }
-
-    var tint: Color {
-        badgeColors.foreground
-    }
-
     var normalizedKey: String {
         IssuePriority.normalizedKey(rawValue)
     }
@@ -386,220 +386,6 @@ private extension IssuePriority {
     }
 }
 
-extension IssueFieldColor {
-    var backgroundColor: Color? {
-        Color(hexString: backgroundHex)
-    }
-
-    var foregroundColor: Color? {
-        Color(hexString: foregroundHex)
-    }
-
-    func readableForeground(for colorScheme: ColorScheme) -> Color? {
-        let baseBackground: SRGBColor = (colorScheme == .dark) ? .black : .white
-        guard var candidate = SRGBColor(hexString: foregroundHex ?? backgroundHex) else { return nil }
-        if baseBackground.contrastRatio(with: candidate) >= 4.5 {
-            return Color(candidate)
-        }
-        for _ in 0..<6 {
-            candidate = candidate.blended(
-                with: colorScheme == .dark ? SRGBColor.white : SRGBColor.black,
-                amount: 0.15
-            )
-            if baseBackground.contrastRatio(with: candidate) >= 4.5 {
-                return Color(candidate)
-            }
-        }
-        return colorScheme == .dark ? Color.white : Color.black
-    }
-
-    func readableForegroundForBadge() -> Color? {
-        guard let background = SRGBColor(hexString: backgroundHex) else {
-            return foregroundColor
-        }
-        if let foreground = SRGBColor(hexString: foregroundHex),
-           background.contrastRatio(with: foreground) >= 4.5 {
-            return Color(foreground)
-        }
-        let black = SRGBColor.black
-        let white = SRGBColor.white
-        let blackContrast = background.contrastRatio(with: black)
-        let whiteContrast = background.contrastRatio(with: white)
-        return Color(blackContrast >= whiteContrast ? black : white)
-    }
-}
-
-private struct SRGBColor: Hashable, Sendable {
-    let red: Double
-    let green: Double
-    let blue: Double
-    let alpha: Double
-
-    static let white = SRGBColor(red: 1, green: 1, blue: 1, alpha: 1)
-    static let black = SRGBColor(red: 0, green: 0, blue: 0, alpha: 1)
-
-    init(red: Double, green: Double, blue: Double, alpha: Double = 1) {
-        self.red = red
-        self.green = green
-        self.blue = blue
-        self.alpha = alpha
-    }
-
-    init?(hexString: String?) {
-        guard var hex = hexString?.trimmingCharacters(in: .whitespacesAndNewlines), !hex.isEmpty else {
-            return nil
-        }
-        if hex.hasPrefix("#") {
-            hex.removeFirst()
-        }
-        if hex.count == 3 {
-            hex = hex.map { "\($0)\($0)" }.joined()
-        }
-        guard hex.count == 6 || hex.count == 8 else { return nil }
-
-        var value: UInt64 = 0
-        guard Scanner(string: hex).scanHexInt64(&value) else { return nil }
-
-        if hex.count == 6 {
-            self.red = Double((value & 0xFF0000) >> 16) / 255.0
-            self.green = Double((value & 0x00FF00) >> 8) / 255.0
-            self.blue = Double(value & 0x0000FF) / 255.0
-            self.alpha = 1.0
-        } else {
-            self.red = Double((value & 0xFF000000) >> 24) / 255.0
-            self.green = Double((value & 0x00FF0000) >> 16) / 255.0
-            self.blue = Double((value & 0x0000FF00) >> 8) / 255.0
-            self.alpha = Double(value & 0x000000FF) / 255.0
-        }
-    }
-
-    func contrastRatio(with other: SRGBColor) -> Double {
-        let l1 = max(relativeLuminance, other.relativeLuminance)
-        let l2 = min(relativeLuminance, other.relativeLuminance)
-        return (l1 + 0.05) / (l2 + 0.05)
-    }
-
-    func blended(with other: SRGBColor, amount: Double) -> SRGBColor {
-        let clamped = min(max(amount, 0), 1)
-        return SRGBColor(
-            red: red + (other.red - red) * clamped,
-            green: green + (other.green - green) * clamped,
-            blue: blue + (other.blue - blue) * clamped,
-            alpha: alpha + (other.alpha - alpha) * clamped
-        )
-    }
-
-    private var relativeLuminance: Double {
-        let r = SRGBColor.linearize(red)
-        let g = SRGBColor.linearize(green)
-        let b = SRGBColor.linearize(blue)
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }
-
-    private static func linearize(_ component: Double) -> Double {
-        component <= 0.03928 ? (component / 12.92) : pow((component + 0.055) / 1.055, 2.4)
-    }
-}
-
-private extension Color {
-    init(_ components: SRGBColor) {
-        self = Color(.sRGB, red: components.red, green: components.green, blue: components.blue, opacity: components.alpha)
-    }
-
-    init?(hexString: String?) {
-        guard var hex = hexString?.trimmingCharacters(in: .whitespacesAndNewlines), !hex.isEmpty else {
-            return nil
-        }
-        if hex.hasPrefix("#") {
-            hex.removeFirst()
-        }
-        if hex.count == 3 {
-            hex = hex.map { "\($0)\($0)" }.joined()
-        }
-        guard hex.count == 6 || hex.count == 8 else { return nil }
-
-        var value: UInt64 = 0
-        guard Scanner(string: hex).scanHexInt64(&value) else { return nil }
-
-        let red: Double
-        let green: Double
-        let blue: Double
-        let alpha: Double
-
-        if hex.count == 6 {
-            red = Double((value & 0xFF0000) >> 16) / 255.0
-            green = Double((value & 0x00FF00) >> 8) / 255.0
-            blue = Double(value & 0x0000FF) / 255.0
-            alpha = 1.0
-        } else {
-            red = Double((value & 0xFF000000) >> 24) / 255.0
-            green = Double((value & 0x00FF0000) >> 16) / 255.0
-            blue = Double((value & 0x0000FF00) >> 8) / 255.0
-            alpha = Double(value & 0x000000FF) / 255.0
-        }
-
-        self = Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
-    }
-}
-
-struct IssueBadgeColors {
-    let background: Color
-    let foreground: Color
-    let border: Color
-}
-
-extension IssueFieldOption {
-    func badgeColors(fallback: IssueBadgeColors) -> IssueBadgeColors {
-        guard let color else { return fallback }
-        let foreground = color.readableForegroundForBadge() ?? fallback.foreground
-        let backgroundBase = color.backgroundColor ?? color.foregroundColor
-        let background = backgroundBase ?? foreground.opacity(0.18)
-        let borderBase = color.foregroundColor ?? foreground
-        return IssueBadgeColors(
-            background: background,
-            foreground: foreground,
-            border: borderBase.opacity(0.7)
-        )
-    }
-}
-
-extension IssuePriority {
-    var badgeColors: IssueBadgeColors {
-        switch semantic {
-        case .critical:
-            return IssueBadgeColors(
-                background: Color(hexString: "#FECACA") ?? .red.opacity(0.25),
-                foreground: Color(hexString: "#B91C1C") ?? .red,
-                border: Color(hexString: "#F87171") ?? .red.opacity(0.45)
-            )
-        case .high:
-            return IssueBadgeColors(
-                background: Color(hexString: "#FED7AA") ?? .orange.opacity(0.25),
-                foreground: Color(hexString: "#C2410C") ?? .orange,
-                border: Color(hexString: "#FB923C") ?? .orange.opacity(0.45)
-            )
-        case .normal:
-            return IssueBadgeColors(
-                background: Color(hexString: "#E5E7EB") ?? .gray.opacity(0.2),
-                foreground: Color(hexString: "#374151") ?? .secondary,
-                border: Color(hexString: "#9CA3AF") ?? .gray.opacity(0.45)
-            )
-        case .low:
-            return IssueBadgeColors(
-                background: Color(hexString: "#BFDBFE") ?? .blue.opacity(0.25),
-                foreground: Color(hexString: "#1D4ED8") ?? .blue,
-                border: Color(hexString: "#60A5FA") ?? .blue.opacity(0.45)
-            )
-        case .custom:
-            return IssueBadgeColors(
-                background: Color(hexString: "#E5E7EB") ?? .gray.opacity(0.2),
-                foreground: Color(hexString: "#374151") ?? .secondary,
-                border: Color(hexString: "#9CA3AF") ?? .gray.opacity(0.45)
-            )
-        }
-    }
-}
-
 enum IssueStatus: Hashable, Sendable, Codable, CaseIterable, RawRepresentable {
     case open
     case inProgress
@@ -665,21 +451,6 @@ enum IssueStatus: Hashable, Sendable, Codable, CaseIterable, RawRepresentable {
         }
     }
 
-    var iconName: String {
-        switch semantic {
-        case .open: return "bolt.circle"
-        case .inProgress: return "clock.badge.checkmark"
-        case .inReview: return "eye.circle"
-        case .blocked: return "hand.raised.fill"
-        case .done: return "checkmark.circle.fill"
-        case .custom: return "circle"
-        }
-    }
-
-    var tint: Color {
-        badgeColors.foreground
-    }
-
     var normalizedKey: String {
         IssueStatus.normalizedKey(rawValue)
     }
@@ -738,49 +509,6 @@ enum IssueStatus: Hashable, Sendable, Codable, CaseIterable, RawRepresentable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(rawValue)
-    }
-}
-
-extension IssueStatus {
-    var badgeColors: IssueBadgeColors {
-        switch semantic {
-        case .open:
-            return IssueBadgeColors(
-                background: Color(hexString: "#BFDBFE") ?? .blue.opacity(0.25),
-                foreground: Color(hexString: "#1D4ED8") ?? .blue,
-                border: Color(hexString: "#60A5FA") ?? .blue.opacity(0.45)
-            )
-        case .inProgress:
-            return IssueBadgeColors(
-                background: Color(hexString: "#FDE68A") ?? .orange.opacity(0.25),
-                foreground: Color(hexString: "#92400E") ?? .orange,
-                border: Color(hexString: "#F59E0B") ?? .orange.opacity(0.45)
-            )
-        case .inReview:
-            return IssueBadgeColors(
-                background: Color(hexString: "#99F6E4") ?? .teal.opacity(0.25),
-                foreground: Color(hexString: "#0F766E") ?? .teal,
-                border: Color(hexString: "#2DD4BF") ?? .teal.opacity(0.45)
-            )
-        case .blocked:
-            return IssueBadgeColors(
-                background: Color(hexString: "#FECACA") ?? .red.opacity(0.25),
-                foreground: Color(hexString: "#B91C1C") ?? .red,
-                border: Color(hexString: "#F87171") ?? .red.opacity(0.45)
-            )
-        case .done:
-            return IssueBadgeColors(
-                background: Color(hexString: "#BBF7D0") ?? .green.opacity(0.25),
-                foreground: Color(hexString: "#15803D") ?? .green,
-                border: Color(hexString: "#4ADE80") ?? .green.opacity(0.45)
-            )
-        case .custom:
-            return IssueBadgeColors(
-                background: Color(hexString: "#E5E7EB") ?? .gray.opacity(0.2),
-                foreground: Color(hexString: "#374151") ?? .secondary,
-                border: Color(hexString: "#9CA3AF") ?? .gray.opacity(0.45)
-            )
-        }
     }
 }
 

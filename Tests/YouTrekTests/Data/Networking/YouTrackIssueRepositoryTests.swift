@@ -9,6 +9,64 @@ final class YouTrackIssueRepositoryTests: XCTestCase {
         MockURLProtocol.requests = []
     }
 
+    func testSearchIssuePreviewsPaginatesAndDeduplicatesReadableIDs() async throws {
+        let query = "project: ABC #Unresolved"
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(url.path, "/yt/api/issues")
+            XCTAssertEqual(request.httpMethod, "GET")
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            XCTAssertEqual(items?.first { $0.name == "query" }?.value, query)
+            XCTAssertEqual(items?.first { $0.name == "$top" }?.value, "100")
+            let offset = items?.first { $0.name == "$skip" }?.value
+            XCTAssertTrue(offset == "0" || offset == "100")
+            let numbers = offset == "0" ? 1...100 : 100...101
+            let rows = numbers.map { number in
+                ["id": "0-\(number)", "idReadable": "ABC-\(number)", "summary": "Task \(number)"]
+            }
+            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                    try JSONSerialization.data(withJSONObject: rows))
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let repository = YouTrackIssueRepository(
+            configuration: .init(baseURL: URL(string: "https://example.test/yt/api")!, tokenProvider: .constant("TOKEN")),
+            session: URLSession(configuration: configuration)
+        )
+        let issues = try await repository.searchIssuePreviews(query)
+        XCTAssertEqual(issues.map(\.readableID), (1...101).map { "ABC-\($0)" })
+        XCTAssertEqual(MockURLProtocol.requests.count, 2)
+    }
+
+    func testFetchIssuePreviewUsesDirectReadAndDecodesWorkflowStatus() async throws {
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(url.path, "/yt/api/issues/YT-19")
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer TOKEN")
+            let data = Data("""
+            {
+              "id": "0-19", "idReadable": "YT-19", "summary": "Check the import",
+              "customFields": [
+                {"$type": "StateIssueCustomField", "name": "Workflow", "value": {"name": "Awaiting QA"}}
+              ]
+            }
+            """.utf8)
+            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, data)
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let repository = YouTrackIssueRepository(
+            configuration: .init(baseURL: URL(string: "https://example.test/yt/api")!, tokenProvider: .constant("TOKEN")),
+            session: URLSession(configuration: configuration)
+        )
+        let issue = try await repository.fetchIssuePreview(readableID: "YT-19")
+        XCTAssertEqual(issue.readableID, "YT-19")
+        XCTAssertEqual(issue.title, "Check the import")
+        XCTAssertEqual(issue.status, "Awaiting QA")
+        XCTAssertEqual(MockURLProtocol.requests.count, 1)
+    }
+
     func testFetchIssuesDecodesYouTrackResponse() async throws {
         let sampleResponse = """
         [

@@ -1,11 +1,8 @@
 import Foundation
-import SwiftUI
+import Combine
 
 @MainActor
 final class AppState: ObservableObject {
-    private let launchUptime: TimeInterval
-    private let sidebarStabilityInterval: TimeInterval = 1.0
-    @Published private(set) var columnVisibility: NavigationSplitViewVisibility = .all
     @Published var selectedSidebarItem: SidebarItem?
     @Published private(set) var sidebarSections: [SidebarSection] = []
     @Published var selectedIssue: IssueSummary?
@@ -17,13 +14,9 @@ final class AppState: ObservableObject {
     @Published private(set) var issueDetails: [IssueSummary.ID: IssueDetail] = [:]
     @Published private(set) var issueDetailLoadingIDs: Set<IssueSummary.ID> = []
     @Published private(set) var inboxFieldUsage: [String: [String: Int]] = [:]
-    @Published private var searchQuery: String = ""
-    @Published private(set) var isInspectorVisible: Bool = true
-    @Published private(set) var isSidebarVisible: Bool = true
     @Published private(set) var isSyncing: Bool = false
     @Published private(set) var syncStatusMessage: String? = nil
-    @Published private(set) var showSyncComplete: Bool = false
-    @Published var activeToast: ToastNotice?
+    @Published var latestNotice: OperationNotice?
     @Published private(set) var isLoadingIssues: Bool = false
     @Published private(set) var hasCompletedIssueSync: Bool = false
     @Published private(set) var hasCompletedBoardSync: Bool = false
@@ -36,25 +29,13 @@ final class AppState: ObservableObject {
     @Published private(set) var issueListDataSourceEvents: [String: [IssueListDataSourceEvent]] = [:]
     @Published private var boardSprintFilters: [String: BoardSprintFilter] = [:]
     @Published var activeConflict: ConflictNotice?
-    @Published var activeNewIssueDialog: NewIssueDialogState?
-    @Published var activeCommandPalette: CommandPaletteState?
     @Published var subIssueRefresh: SubIssueRefresh?
     @Published var issueDetailRefresh: IssueDetailRefresh?
-    private var didLogIssueListRendered = false
     private let boardDataSourceEventLimit = 60
     private let issueListDataSourceEventLimit = 60
-    private let syncCompleteRevealDelay: Duration
-    private let syncCompleteVisibleDuration: Duration
 
-    init(
-        issues: [IssueSummary] = [],
-        syncCompleteRevealDelay: Duration = .milliseconds(350),
-        syncCompleteVisibleDuration: Duration = .seconds(5)
-    ) {
-        self.launchUptime = ProcessInfo.processInfo.systemUptime
+    init(issues: [IssueSummary] = []) {
         self.issues = issues
-        self.syncCompleteRevealDelay = syncCompleteRevealDelay
-        self.syncCompleteVisibleDuration = syncCompleteVisibleDuration
     }
 
     func replaceIssues(with newIssues: [IssueSummary]) {
@@ -289,22 +270,14 @@ final class AppState: ObservableObject {
         filteredIssues(issues, searchQuery: searchQuery)
     }
 
-    func updateSearch(query: String) {
-        searchQuery = query
-    }
-
-    func showToast(_ message: String, issueToOpen: IssueSummary? = nil) {
+    func publishNotice(_ message: String, issueToOpen: IssueSummary? = nil) {
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        withAnimation(.easeOut(duration: 0.2)) {
-            activeToast = ToastNotice(message: trimmed, issueToOpen: issueToOpen)
-        }
+        latestNotice = OperationNotice(message: trimmed, issueToOpen: issueToOpen)
     }
 
-    func dismissToast() {
-        withAnimation(.easeIn(duration: 0.2)) {
-            activeToast = nil
-        }
+    func clearNotice() {
+        latestNotice = nil
     }
 
     private func parseSearchQuery(_ query: String) -> (text: String, statusFilters: [String]) {
@@ -340,32 +313,7 @@ final class AppState: ObservableObject {
         return String(String.UnicodeScalarView(scalars)).lowercased()
     }
 
-    func toggleSidebarVisibility(source: String = "menu") {
-        let shouldShow = columnVisibility != .all
-        updateColumnVisibility(shouldShow ? .all : .doubleColumn, source: source)
-    }
-
-    func updateColumnVisibility(_ newValue: NavigationSplitViewVisibility, source: String) {
-        if source == "NavigationSplitView",
-           shouldIgnoreInitialSidebarCollapse(newValue) {
-            return
-        }
-        guard columnVisibility != newValue else { return }
-        let oldValue = columnVisibility
-        columnVisibility = newValue
-        isSidebarVisible = newValue == .all
-        logSidebarVisibilityChange(from: oldValue, to: newValue, source: source)
-    }
-
-    func setInspectorVisible(_ isVisible: Bool) {
-        isInspectorVisible = isVisible
-    }
-
-    private var syncCompleteRevealTask: Task<Void, Never>?
-    private var syncCompleteHideTask: Task<Void, Never>?
-
     func updateSyncActivity(isSyncing: Bool, label: String?) {
-        let wasSyncing = self.isSyncing
         // The sync queue reports per-operation; avoid republishing when the
         // values are unchanged so observers aren't invalidated per operation.
         if self.isSyncing != isSyncing {
@@ -373,37 +321,6 @@ final class AppState: ObservableObject {
         }
         if self.syncStatusMessage != label {
             self.syncStatusMessage = label
-        }
-
-        if wasSyncing && !isSyncing {
-            syncCompleteRevealTask?.cancel()
-            syncCompleteHideTask?.cancel()
-            if showSyncComplete {
-                showSyncComplete = false
-            }
-            syncCompleteRevealTask = Task { @MainActor [weak self] in
-                guard let self else { return }
-                try? await Task.sleep(for: self.syncCompleteRevealDelay)
-                guard !Task.isCancelled, !self.isSyncing else { return }
-                self.showSyncComplete = true
-                self.scheduleSyncCompleteHide()
-            }
-        } else if isSyncing {
-            syncCompleteRevealTask?.cancel()
-            syncCompleteHideTask?.cancel()
-            if showSyncComplete {
-                showSyncComplete = false
-            }
-        }
-    }
-
-    private func scheduleSyncCompleteHide() {
-        syncCompleteHideTask?.cancel()
-        syncCompleteHideTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            try? await Task.sleep(for: self.syncCompleteVisibleDuration)
-            guard !Task.isCancelled else { return }
-            self.showSyncComplete = false
         }
     }
 
@@ -540,46 +457,12 @@ final class AppState: ObservableObject {
     func presentConflict(_ conflict: ConflictNotice) {
         activeConflict = conflict
     }
-
-    func presentNewIssueDialog(state: NewIssueDialogState = NewIssueDialogState()) {
-        activeNewIssueDialog = state
-    }
-
-    func dismissNewIssueDialog() {
-        activeNewIssueDialog = nil
-    }
-
-    func presentCommandPalette(state: CommandPaletteState = CommandPaletteState()) {
-        withAnimation(.easeOut(duration: 0.15)) {
-            activeCommandPalette = state
-        }
-    }
-
-    func dismissCommandPalette() {
-        withAnimation(.easeOut(duration: 0.15)) {
-            activeCommandPalette = nil
-        }
-    }
-
-    func recordIssueListRendered(issueCount: Int) {
-        guard issueCount > 0, !didLogIssueListRendered else { return }
-        didLogIssueListRendered = true
-        let elapsed = ProcessInfo.processInfo.systemUptime - launchUptime
-        let formatted = String(format: "%.2f", elapsed)
-        LoggingService.general.info(
-            "Startup: issue list rendered in \(formatted, privacy: .public)s (issues: \(issueCount, privacy: .public))"
-        )
-    }
 }
 
-struct ToastNotice: Identifiable, Equatable {
+struct OperationNotice: Identifiable, Equatable {
     let id = UUID()
     let message: String
     let issueToOpen: IssueSummary?
-
-    var isInteractive: Bool {
-        issueToOpen != nil
-    }
 }
 
 struct SubIssueRefresh: Identifiable, Equatable {
@@ -593,35 +476,6 @@ struct IssueDetailRefresh: Identifiable, Equatable {
 }
 
 private extension AppState {
-    func logSidebarVisibilityChange(
-        from oldValue: NavigationSplitViewVisibility,
-        to newValue: NavigationSplitViewVisibility,
-        source: String
-    ) {
-        let oldDescription = columnVisibilityDescription(oldValue)
-        let newDescription = columnVisibilityDescription(newValue)
-        LoggingService.general.info(
-            "Sidebar visibility changed: \(oldDescription, privacy: .public) -> \(newDescription, privacy: .public) source=\(source, privacy: .public)"
-        )
-        #if DEBUG
-        let stack = Thread.callStackSymbols.prefix(8).joined(separator: " | ")
-        LoggingService.general.debug("Sidebar visibility stack: \(stack, privacy: .public)")
-        #endif
-    }
-
-    func columnVisibilityDescription(_ value: NavigationSplitViewVisibility) -> String {
-        String(describing: value)
-    }
-
-    func shouldIgnoreInitialSidebarCollapse(_ newValue: NavigationSplitViewVisibility) -> Bool {
-        guard newValue != .all else { return false }
-        if sidebarSections.isEmpty || selectedSidebarItem == nil {
-            return true
-        }
-        let elapsed = ProcessInfo.processInfo.systemUptime - launchUptime
-        return elapsed < sidebarStabilityInterval
-    }
-
     static func normalizedFieldName(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
@@ -659,65 +513,6 @@ private extension AppState {
         }
         let days = hours / 24
         return "\(days) d ago"
-    }
-}
-
-struct NewIssueDialogState: Identifiable, Hashable, Sendable {
-    let id: UUID
-    var projectID: String?
-    var parentIssueReadableID: String?
-    var parentIssueTitle: String?
-    var queueAsUncommitted: Bool
-    var title: String
-    var description: String
-    var statusOption: IssueFieldOption?
-    var priorityOption: IssueFieldOption?
-    var assigneeOption: IssueFieldOption?
-    var labels: [String]
-    var createMore: Bool
-    var customFields: [IssueDraftField]
-    var attachments: [IssueAttachmentDraft]
-
-    init(
-        id: UUID = UUID(),
-        projectID: String? = nil,
-        parentIssueReadableID: String? = nil,
-        parentIssueTitle: String? = nil,
-        queueAsUncommitted: Bool = false,
-        title: String = "",
-        description: String = "",
-        statusOption: IssueFieldOption? = nil,
-        priorityOption: IssueFieldOption? = nil,
-        assigneeOption: IssueFieldOption? = nil,
-        labels: [String] = [],
-        createMore: Bool = false,
-        customFields: [IssueDraftField] = [],
-        attachments: [IssueAttachmentDraft] = []
-    ) {
-        self.id = id
-        self.projectID = projectID
-        self.parentIssueReadableID = parentIssueReadableID
-        self.parentIssueTitle = parentIssueTitle
-        self.queueAsUncommitted = queueAsUncommitted
-        self.title = title
-        self.description = description
-        self.statusOption = statusOption
-        self.priorityOption = priorityOption
-        self.assigneeOption = assigneeOption
-        self.labels = labels
-        self.createMore = createMore
-        self.customFields = customFields
-        self.attachments = attachments
-    }
-}
-
-struct CommandPaletteState: Identifiable, Hashable, Sendable {
-    let id: UUID
-    var query: String
-
-    init(id: UUID = UUID(), query: String = "") {
-        self.id = id
-        self.query = query
     }
 }
 
@@ -800,5 +595,25 @@ enum AppStatePlaceholder {
                 tags: ["macOS", "polish"]
             )
         ]
+    }
+}
+
+struct WorkspaceIssueListComposer {
+    static func selectionShowsDrafts(_ selection: SidebarItem) -> Bool {
+        selection.isInbox || selection.title.caseInsensitiveCompare("Inbox") == .orderedSame
+    }
+
+    @MainActor
+    static func visibleIssues(appState: AppState, selection: SidebarItem?, searchQuery: String) -> [IssueSummary] {
+        let baseIssues: [IssueSummary]
+        if let selection, selectionShowsDrafts(selection) {
+            let drafts = appState.draftRecords
+                .sorted { $0.updatedAt > $1.updatedAt }
+                .map { IssueSummary.draft($0) }
+            baseIssues = drafts + appState.issues
+        } else {
+            baseIssues = appState.issues
+        }
+        return appState.filteredIssues(baseIssues, searchQuery: searchQuery)
     }
 }

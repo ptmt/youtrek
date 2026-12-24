@@ -96,6 +96,10 @@ struct StoredAccount: Identifiable, Codable, Equatable {
 }
 
 extension StoredAccount {
+    static func apiEndpoint(for url: URL) -> URL {
+        url.lastPathComponent.lowercased() == "api" ? url : url.appendingPathComponent("api")
+    }
+
     var apiBaseURL: URL? {
         URL(string: baseURL)
     }

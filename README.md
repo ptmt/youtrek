@@ -1,109 +1,82 @@
 # YouTrek
 
-YouTrek is a native YouTrack client for macOS, with an experimental mobile target and a built-in command line interface. The app focuses on fast issue triage, offline-friendly caches, board/saved-search navigation, issue editing, attachments, comments, and local todo lists.
+YouTrek is a native macOS todo editor with YouTrack links and a companion CLI. The experimental iOS app remains a separate target.
 
-## What Is In This Repository
-
-- `YouTrek.xcodeproj` is the primary project file. It is checked in and should be kept up to date when source files are added.
-- `Sources/YouTrek` contains the macOS app, shared domain/data layers, sync, persistence, networking, auth, support services, and CLI entrypoint.
-- `Sources/YouTrekMobile` contains the mobile app target.
-- `Tests/YouTrekTests` contains unit tests for the shared app logic.
-- `docs/` contains deeper notes for architecture, YouTrack API usage, database shape, CLI behavior, and AI-related ideas.
-- `landing/` contains the static marketing page assets.
-
-## Current Capabilities
-
-- Three-pane macOS issue workflow with sidebar, issue list, and detail inspector.
-- YouTrack saved searches and agile boards, including cached/offline views.
-- Issue detail editing for status, priority, assignee, project, and custom fields.
-- Parent/sub-issue sections, timeline comments, attachments, and markdown rendering with inline images.
-- New issue composer with project/assignee picking and attachment upload support.
-- Local todo lists with markdown editing and issue-link styling.
-- SQLite-backed local cache for issues, details, saved searches, boards, and mutation state.
-- Sync coordinator and operation queue for network refreshes and optimistic/local updates.
-- Manual token setup and OAuth/AppAuth plumbing.
-- Built-in CLI that reuses the same app executable and data/networking layers.
-
-## Build And Run
-
-Open `YouTrek.xcodeproj` in Xcode and run the `YouTrek` scheme for the macOS app.
-
-From Terminal:
+## Run
 
 ```sh
 ./youtrek.sh
 ```
 
-`youtrek.sh` builds the `YouTrek` scheme with `xcodebuild`, places DerivedData under `build/DerivedData` by default, and opens the debug app.
+YouTrek opens your most recently edited list or starts one with an empty task. The toolbar shows the current list name. Click it to open another list in a native macOS tab or return to an already open list. Editing the first `#` heading updates both the toolbar and tab title.
 
-To build without launching:
+Use **File → Open…** or Finder’s **Open With** to edit a UTF-8 Markdown file in place. Edits autosave to the original file. Changing the heading leaves the filename alone. **Save a Copy…** exports a separate Markdown file.
 
-```sh
-xcodebuild -scheme YouTrek -configuration Debug -destination 'platform=macOS' build
-```
+| Action | Shortcut |
+| --- | --- |
+| Continue a task or leave an empty task | Return |
+| Toggle the current task or turn a note into a task | ⌘Return |
+| Append a task | ⇧⌘Return |
+| Create a list | ⌘N |
+| Create a list in a new tab | ⌘T |
+| Open a Markdown file | ⌘O |
+| Close the current tab or window | ⌘W |
+| Find text | ⌘F |
+| Save immediately | ⌘S |
+| Save a copy | ⇧⌘S |
 
-The repository also includes a `YouTrekMobile` scheme for the mobile target.
+The editor works without signing in. The list menu groups existing lists by account and includes local lists. Checking a box only changes your local list.
+
+With an active account, type or paste an ID like `YT-42` to see its title and status beside the task. Command-click the ID to open it in YouTrack. Hover over a shortened preview for the full title. Previews never enter the saved Markdown or copied text. If YouTrack is unavailable, the editor shows cached details when available and leaves other IDs as links.
+
+### Multiple accounts in one list
+
+Choose **YouTrack → Add Account…** for each account. Enter the server URL, a permanent token, and an optional short name such as `work` or `home`. YouTrek verifies the user and stores the token in Keychain. You can connect two users on the same server.
+
+Choose the default account for the current list in the **YouTrack** menu. You can mix references in the same task.
+
+- `YT-42` uses this list’s default. Changing the default updates the preview and link.
+- `work:YT-42` and `home:YT-42` always use their named accounts.
+- A pasted issue URL uses the matching server. If several accounts share that server, YouTrek uses the list default when it matches. Otherwise, use a short name to specify the account.
+
+Unknown names and unrecognized URLs stay plain text. Short names and list defaults are local settings. When sharing Markdown, use issue URLs or agree on the same short names.
+
+### Smart Area
+
+Open **Smart Area** at the bottom of a list. Enter a YouTrack query such as `project: ABC #Unresolved` and press Return. Replace `ABC` with your project key. The results refresh every minute while expanded. Use the refresh button to run the query immediately.
+
+Select one or more issues with Shift-click or Command-click, then press ⌘C or click **Copy IDs**. Paste into an empty task or blank line with ⌘V to create one task per issue. Other apps receive plain IDs, one per line.
+
+With multiple accounts, choose a source beside the query field. Smart Area shows one account at a time and pastes qualified IDs such as `work:YT-42` into the editor. Each list remembers its source, a separate query per account, and whether Smart Area is open. Clear the query to remove the source. Refreshing never changes your working list, even when an issue stops matching. The query and results stay out of the Markdown.
 
 ## CLI
 
-The CLI is implemented inside the same macOS app executable. Pass arguments to `youtrek.sh` to build and invoke the debug binary:
-
 ```sh
+./youtrek.sh --help
 ./youtrek.sh auth status
-./youtrek.sh auth login --base-url <url> --token <pat>
 ./youtrek.sh issues list --query 'project: ABC sort by: updated desc' --top 20
 ```
 
-Current command surface:
+The script sends build output to stderr. Commands run directly in the app executable. Existing aliases can continue to point to `YouTrek.app/Contents/MacOS/YouTrek`. Choose **YouTrack → Reload Accounts** after adding or switching accounts in the CLI. Existing lists keep their selected defaults.
 
-```text
-auth status
-auth login --base-url <url> --token <pat>
-auth list
-auth switch --id <uuid>
-issues list [--query <ytql>] [--saved <name>] [--top <n>] [--offline] [--json]
-issues comment --id <id> --text <text> [--json]
-issues statuses --project <id|shortName|name> [--fields <fields>]
-agile-boards list [--favorites] [--offline] [--json]
-agile-boards show --id <id> [--sprint <name> | --backlog] [--top <n>]
-agile-boards show --name <name> [--sprint <name> | --backlog] [--top <n>]
-saved-queries list [--json]
-install-cli [--path <path>] [--force]
+See [CLI commands and authentication](docs/CLI.md) for setup, saved searches, boards, comments, and offline queries.
+
+## Engine
+
+- `Sources/YouTrek/Domain` contains models, repository interfaces, Markdown parsing, and nonvisual state for issue drafts and sync.
+- `Domain/Todo` contains checklist parsing, issue ID detection, and the document editing model. `Infra/Support/TodoListMarkdownStore.swift` persists local Markdown files and attachments by account.
+- `Data` contains the YouTrack REST clients, authentication, SQLite caches, and the sync coordinator and queue.
+- `Infra/Support/AppContainer.swift` connects those services, including issue resolution and pending YouTrack changes from todos.
+- `App/AppMain.swift` launches the editor or dispatches to `CLI/CLIEntrypoint.swift`. `App/TodoTextView.swift` renders the editable document.
+- `Sources/YouTrekMobile` contains the experimental iOS app.
+
+## Build and test
+
+```sh
+xcodebuild -project YouTrek.xcodeproj -scheme YouTrek -destination 'platform=macOS' test
+swift test
 ```
 
-Use `./youtrek.sh install-cli` to install a `youtrek` alias for the app executable.
+Keep `YouTrek.xcodeproj/project.pbxproj` up to date when adding source files. The `YouTrekMobile` scheme shares a subset of the engine.
 
-## Repository Layout
-
-```text
-Sources/YouTrek/
-  App/              macOS app entrypoint, windows, menus, SwiftUI/AppKit UI
-  CLI/              command line dispatch, output formatting, command handlers
-  Data/             YouTrack networking, auth, SQLite stores, sync queue
-  Domain/           models, repositories, view models
-  Infra/            logging, telemetry, app container, keychain/config support
-  Assets.xcassets/  macOS assets
-
-Sources/YouTrekMobile/
-  App/              mobile app bootstrap and root view
-  Assets.xcassets/  mobile assets
-
-Tests/YouTrekTests/
-  shared logic tests
-```
-
-## Useful Docs
-
-- `docs/ARCHITECTURE.md` - original architecture direction and implementation notes.
-- `docs/YOUTRACK.md` - YouTrack REST API notes and query examples.
-- `docs/DB.md` - current SQLite table layout.
-- `docs/CLI.md` - CLI design and command surface.
-- `docs/AI.md` - AI integration notes.
-- `docs/SMALL.md` and `docs/IDEAS.md` - smaller product/implementation notes.
-
-## Development Notes
-
-- Add new source files to `YouTrek.xcodeproj/project.pbxproj`; the Xcode project is not generated from `project.yml`.
-- Prefer focused tests for parser, persistence, sync, and domain behavior.
-- For UI-only changes, build the app and validate the relevant flow manually or through accessibility inspection.
-- The package manifest mirrors the shared code/dependencies, but the Xcode project is the main day-to-day build path.
+[Architecture](docs/ARCHITECTURE.md) describes the current entry points and preserves the earlier desktop design for reference. See [YouTrack](docs/YOUTRACK.md) and [database notes](docs/DB.md) for API and storage details.

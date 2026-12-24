@@ -22,7 +22,7 @@ final class YouTrackIssueRepository: IssueRepository, Sendable {
         var lastError: Error?
         for fields in Self.issueListFieldCandidates {
             do {
-                return try await fetchIssues(query: query, queryString: queryString, fields: fields)
+                return try await fetchPage(queryString, page: query.page, fields: fields).map(mapIssue(_:))
             } catch let error as YouTrackAPIError {
                 if case .http(let statusCode, _) = error, statusCode == 400 {
                     lastError = error
@@ -37,19 +37,18 @@ final class YouTrackIssueRepository: IssueRepository, Sendable {
         throw lastError ?? YouTrackAPIError.invalidResponse
     }
 
-    private func fetchIssues(query: IssueQuery, queryString: String?, fields: String) async throws -> [IssueSummary] {
+    private func fetchPage(_ queryString: String?, page: IssueQuery.Page, fields: String) async throws -> [YouTrackIssue] {
         var queryItems: [URLQueryItem] = [
             URLQueryItem(name: "fields", value: fields),
-            URLQueryItem(name: "\u{24}top", value: String(query.page.size)),
-            URLQueryItem(name: "\u{24}skip", value: String(query.page.offset))
+            URLQueryItem(name: "\u{24}top", value: String(page.size)),
+            URLQueryItem(name: "\u{24}skip", value: String(page.offset))
         ]
         if let queryString {
             queryItems.append(URLQueryItem(name: "query", value: queryString))
         }
 
         let data = try await client.get(path: "issues", queryItems: queryItems)
-        let issues = try decoder.decode([YouTrackIssue].self, from: data)
-        return issues.map(mapIssue(_:))
+        return try decoder.decode([YouTrackIssue].self, from: data)
     }
 
     func fetchSprintIssueIDs(agileID: String, sprintID: String) async throws -> [String] {
@@ -66,6 +65,32 @@ final class YouTrackIssueRepository: IssueRepository, Sendable {
         let sprint = try decoder.decode(YouTrackSprintIssues.self, from: data)
         let ids = sprint.issues?.compactMap { $0.idReadable?.trimmingCharacters(in: .whitespacesAndNewlines) } ?? []
         return ids.filter { !$0.isEmpty }
+    }
+
+    private static let previewFields = "id,idReadable,summary,customFields($type,name,value(name,localizedName))"
+
+    func searchIssuePreviews(_ query: String) async throws -> [IssuePreview] {
+        var page = IssueQuery.Page(size: 100, offset: 0)
+        var results: [IssuePreview] = []
+        var seen = Set<String>()
+        while true {
+            try Task.checkCancellation()
+            let batch = try await fetchPage(query, page: page, fields: Self.previewFields)
+            let previousCount = results.count
+            for issue in batch where seen.insert(issue.idReadable).inserted {
+                results.append(issue.preview)
+            }
+            guard batch.count == page.size, results.count > previousCount else { return results }
+            page.offset += batch.count
+        }
+    }
+
+    func fetchIssuePreview(readableID: String) async throws -> IssuePreview {
+        let data = try await client.get(
+            path: "issues/\(readableID)",
+            queryItems: [URLQueryItem(name: "fields", value: Self.previewFields)]
+        )
+        return try decoder.decode(YouTrackIssue.self, from: data).preview
     }
 
     func fetchIssueDetail(issue: IssueSummary) async throws -> IssueDetail {
@@ -284,9 +309,6 @@ final class YouTrackIssueRepository: IssueRepository, Sendable {
         let customFields = issue.customFields ?? []
 
         let assigneeField = customFields.first { $0.name.caseInsensitiveCompare("Assignee") == .orderedSame }
-        let statusField = customFields.first { field in
-            field.name.caseInsensitiveCompare("State") == .orderedSame || field.name.caseInsensitiveCompare("Status") == .orderedSame
-        }
         let priorityField = customFields.first { $0.name.caseInsensitiveCompare("Priority") == .orderedSame }
 
         let assignee = issue.assignee.flatMap { user -> Person? in
@@ -338,10 +360,7 @@ final class YouTrackIssueRepository: IssueRepository, Sendable {
             )
         }
 
-        let statusName = statusField?.value.firstValue?.name
-            ?? statusField?.value.firstValue?.localizedName
-            ?? statusField?.value.firstValue?.resolvedName
-        let status = IssueStatus.from(apiName: statusName)
+        let status = IssueStatus.from(apiName: issue.stateName)
         let priority = IssuePriority.from(apiName: priorityField?.value.firstValue?.name)
         let tags = issue.tags?.compactMap { $0.name } ?? []
         var customFieldValues = extractCustomFieldValues(from: customFields)
@@ -650,6 +669,17 @@ private struct YouTrackIssue: Decodable {
     let customFields: [CustomField]?
     let tags: [Tag]?
     let sprints: [Sprint]?
+
+    var preview: IssuePreview {
+        IssuePreview(readableID: idReadable, title: summary, status: stateName ?? "Unknown")
+    }
+
+    var stateName: String? {
+        let field = customFields?.first {
+            $0.name.caseInsensitiveCompare("State") == .orderedSame || $0.name.caseInsensitiveCompare("Status") == .orderedSame
+        } ?? customFields?.first { $0.typeName == "StateIssueCustomField" }
+        return field?.value.firstValue?.resolvedName
+    }
 
     struct Project: Decodable {
         let name: String?

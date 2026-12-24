@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 
 @MainActor
@@ -19,14 +18,4 @@ protocol TodoIssueLinkHandling: AnyObject {
 @MainActor
 protocol TodoListManaging: AnyObject {
     func renameTodoList(id: UUID, name: String) async
-}
-
-protocol TodoURLOpening {
-    func openURL(_ url: URL)
-}
-
-struct WorkspaceTodoURLOpener: TodoURLOpening {
-    func openURL(_ url: URL) {
-        NSWorkspace.shared.open(url)
-    }
 }

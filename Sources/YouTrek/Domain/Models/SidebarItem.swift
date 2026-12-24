@@ -1,21 +1,4 @@
 import Foundation
-import SwiftUI
-
-struct TodoListDocument: Identifiable, Hashable, Sendable {
-    let id: UUID
-    let name: String
-    let fileName: String
-    let updatedAt: Date
-}
-
-struct TodoIssueInlineStyle: Hashable, Sendable {
-    let issueID: String
-    let status: IssueStatus
-
-    var isClosed: Bool {
-        status.isClosed
-    }
-}
 
 struct SidebarItem: Identifiable, Hashable, Sendable {
     enum Kind: String, Hashable, Sendable {
@@ -31,11 +14,8 @@ struct SidebarItem: Identifiable, Hashable, Sendable {
     let id: String
     let kind: Kind
     let title: String
-    let iconName: String
     let query: IssueQuery
     let board: IssueBoard?
-
-    var displayTitle: LocalizedStringKey { LocalizedStringKey(title) }
 
     var isInbox: Bool { kind == .inbox }
     var isBoard: Bool { kind == .board }
@@ -75,7 +55,6 @@ extension SidebarItem {
         id == other.id
             && kind == other.kind
             && title == other.title
-            && iconName == other.iconName
             && query == other.query
             && board == other.board
     }
@@ -109,7 +88,6 @@ extension SidebarItem {
             id: "smart:inbox",
             kind: .inbox,
             title: "Inbox",
-            iconName: "tray.fill",
             query: IssueQuery(
                 rawQuery: nil,
                 search: "",
@@ -126,7 +104,6 @@ extension SidebarItem {
             id: "todo-list:\(list.id.uuidString)",
             kind: .todoList,
             title: list.name,
-            iconName: "checklist.unchecked",
             query: IssueQuery(
                 rawQuery: nil,
                 search: "",
@@ -143,7 +120,6 @@ extension SidebarItem {
             id: "smart:assigned",
             kind: .assignedToMe,
             title: "Assigned to Me",
-            iconName: "person.crop.circle.fill.badge.checkmark",
             query: IssueQuery(
                 rawQuery: nil,
                 search: "",
@@ -160,7 +136,6 @@ extension SidebarItem {
             id: "smart:created",
             kind: .createdByMe,
             title: "Created by Me",
-            iconName: "person.crop.circle.badge.plus",
             query: IssueQuery(
                 rawQuery: nil,
                 search: "",
@@ -177,7 +152,6 @@ extension SidebarItem {
             id: "saved:\(savedQuery.id)",
             kind: .savedSearch,
             title: savedQuery.name,
-            iconName: "sparkle.magnifyingglass",
             query: IssueQuery.saved(savedQuery.query, page: page),
             board: nil
         )
@@ -188,7 +162,6 @@ extension SidebarItem {
             id: "board:\(board.id)",
             kind: .board,
             title: board.name,
-            iconName: "rectangle.3.group.fill",
             query: IssueQuery(
                 rawQuery: IssueQuery.boardQuery(boardName: board.name, sprintName: nil),
                 search: "",
@@ -207,7 +180,6 @@ extension SidebarItem {
             id: "draft:\(record.id.uuidString)",
             kind: .draft,
             title: title,
-            iconName: "square.and.pencil",
             query: IssueQuery(
                 rawQuery: nil,
                 search: "",

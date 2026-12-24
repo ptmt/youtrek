@@ -24,8 +24,8 @@ Options:
   --token-file <path>   Path to file containing token (default: ~/.youtrek.token)
   --base-url <url>      YouTrack base URL (or set YOUTRACK_BASE_URL)
   --base-url-file <path>Path to file containing base URL (default: ~/.youtrek.base_url)
-  --loops <n>           Number of relaunch loops (default: 2)
-  --wait <seconds>      Wait time between launch/quit (default: 5)
+  --loops <n>           Number of login attempts (default: 2)
+  --wait <seconds>      Wait time after login (default: 5)
   --log-dir <path>      Directory for captured logs (default: build/logs)
   --build               Build the app before running
   --help                Show this help
@@ -133,19 +133,14 @@ trap cleanup EXIT
 
 for ((i=1; i<=LOOPS; i++)); do
   echo "=== Loop $i/$LOOPS ===" | tee -a "$LOG_FILE"
-  /usr/bin/osascript -e 'tell application "YouTrek" to if it is running then quit' >/dev/null 2>&1 || true
-  sleep 1
 
   if [[ "$BUILD" == true ]]; then
-    "$SCRIPT_DIR/prefill_token.sh" --token-file "$TOKEN_FILE" --base-url "$BASE_URL" --no-launch --build
+    "$SCRIPT_DIR/prefill_token.sh" --token-file "$TOKEN_FILE" --base-url "$BASE_URL" --build
   else
-    "$SCRIPT_DIR/prefill_token.sh" --token-file "$TOKEN_FILE" --base-url "$BASE_URL" --no-launch
+    "$SCRIPT_DIR/prefill_token.sh" --token-file "$TOKEN_FILE" --base-url "$BASE_URL"
   fi
 
-  open "$ROOT_DIR/build/DerivedData/Build/Products/Debug/YouTrek.app"
   sleep "$WAIT_SECONDS"
-  /usr/bin/osascript -e 'tell application "YouTrek" to if it is running then quit' >/dev/null 2>&1 || true
-  sleep 1
 done
 
 echo "Log capture complete: $LOG_FILE"

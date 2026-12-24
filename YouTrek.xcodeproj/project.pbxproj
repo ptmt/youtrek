@@ -25,7 +25,6 @@
 		1E54A328DC10825FEEFC1B87 /* KeychainStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86D2C2DB3FD959E98B994951 /* KeychainStorage.swift */; };
 		218F42790239D94BEFFAEFE3 /* YouTrekMobileApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0320DC32451D113DE40CC6ED /* YouTrekMobileApp.swift */; };
 		22EB3261F5EC65EB1914E03C /* ConflictNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CC1D8D1231CC2E467087682 /* ConflictNotice.swift */; };
-		240719BA093F4DB3B371E4BC /* AttachmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC68C73EC8C04D7FA2BABD20 /* AttachmentViews.swift */; };
 		253CAD51F1A0C91BD2A46CDA /* YouTrekMobileRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 514CB17B6579A110024B5E48 /* YouTrekMobileRootView.swift */; };
 		26A91E73FBCDC64349FD4003 /* YouTrekMobileBootstrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CF48AB03BE902B7518C446 /* YouTrekMobileBootstrap.swift */; };
 		27B6AAC1F670D113FEDB0FE4 /* ConflictNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CC1D8D1231CC2E467087682 /* ConflictNotice.swift */; };
@@ -50,15 +49,11 @@
 		5AD0AADC8F374977AD5209A1 /* SyncOperationQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AE80E5F4EA04BE5A252AD14 /* SyncOperationQueueTests.swift */; };
 		5E2253FC639018566A8117DC /* YouTrackOAuthConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4FE22D10515F3D19C04518D /* YouTrackOAuthConfiguration.swift */; };
 		5FF6DD8ABD04D24EB1CB3B43 /* PeopleRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EE25293D0B475678E0E9AAD /* PeopleRepository.swift */; };
-		6154B2B141184ED2B93861A6 /* CommandPaletteDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BF8D7F6E11A42FDA2178071 /* CommandPaletteDialog.swift */; };
 		664D811F566734629CED34F5 /* AppAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 31C7606ABF8EE5886D700A52 /* AppAuth */; };
 		67267D8D7D4B0FE29F5DEB44 /* SidebarItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F838F96136D2FC3F66D4B91 /* SidebarItem.swift */; };
-		6A1F91B3569145A98D660C5E /* ConflictResolutionDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4E28048614444791892CC7 /* ConflictResolutionDialog.swift */; };
 		6B0CC68F84764DA397C2D889 /* SyncOperationQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCADEBB49EB84E5BB481AFA5 /* SyncOperationQueue.swift */; };
 		6B9DC658B0707436F4A51EB7 /* Issue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 603472AD6E49B166DD1EAE1E /* Issue.swift */; };
 		711FBBDF964284FEE9060EA9 /* IssueFieldRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF2DFD58E618AA42ED5A0EBF /* IssueFieldRepository.swift */; };
-		778FF05D4EAC43E62857C01D /* NewIssueToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6FA72E4D9ACF4E1772ABD7F /* NewIssueToolbar.swift */; };
-		778FF05D4EAC43E62857C01E /* NewIssueDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6FA72E4D9ACF4E1772ABD80 /* NewIssueDialog.swift */; };
 		7AE22AB917B4430D9243B77F /* TodoChecklistMarkdownRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1E46F7C4BD4B5E8068A8C6 /* TodoChecklistMarkdownRenderer.swift */; };
 		7B01B951558244F8B758DFB5 /* TodoListEditorDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138A65DE64414C11B8195521 /* TodoListEditorDependencies.swift */; };
 		7C8032A8681D91B6190FF3D3 /* Issue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 603472AD6E49B166DD1EAE1E /* Issue.swift */; };
@@ -74,51 +69,49 @@
 		9BD6E38CB0F148EE071F5ED7 /* AuthRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A2BB972C688C970A43F8706 /* AuthRepository.swift */; };
 		9DB8D80B206C40708C943193 /* TodoChecklistParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 408D4303547C4927B7B39CC9 /* TodoChecklistParsing.swift */; };
 		A1B2C3D4E5F60718293A4B6D /* TodoListEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B6C /* TodoListEditorViewModel.swift */; };
-		A1B2C3D4E5F60718293A4B6F /* TodoListContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B6E /* TodoListContentView.swift */; };
 		A1B2C3D4E5F60718293A4B72 /* TodoListEditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B71 /* TodoListEditorTests.swift */; };
 		A9B8C7D6E5F40123456789AC /* NetworkRequestMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9B8C7D6E5F40123456789AB /* NetworkRequestMonitor.swift */; };
-		A9B8C7D6E5F40123456789AE /* NetworkRequestFooterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9B8C7D6E5F40123456789AD /* NetworkRequestFooterView.swift */; };
-		ACB37911A7D5C715F95EA95D /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A7250E3A5DD409013899A4B /* RootView.swift */; };
 		AE532ADB1F8E36F39E0B6FFF /* LoggingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E846A3202CA8FD93450D72F /* LoggingService.swift */; };
 		B11B22C33D44E55F66778899 /* IssueBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11B22C33D44E55F66778899 /* IssueBoard.swift */; };
 		B1F0E1B28F16D4C39B3F8A01 /* AppConfigurationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0E1B28F16D4C39B3F8A00 /* AppConfigurationStore.swift */; };
 		B1F0E1B28F16D4C39B3F8A03 /* SwitchableRepositories.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0E1B28F16D4C39B3F8A02 /* SwitchableRepositories.swift */; };
 		B1F0E1B28F16D4C39B3F8A05 /* ManualTokenAuthRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0E1B28F16D4C39B3F8A04 /* ManualTokenAuthRepository.swift */; };
-		B1F0E1B28F16D4C39B3F8A07 /* SetupWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0E1B28F16D4C39B3F8A06 /* SetupWindow.swift */; };
 		B22B33C44D55E66F778899AA /* IssueBoardRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22B33C44D55E66F778899AA /* IssueBoardRepository.swift */; };
 		B33B44C55D66E77F8899AABB /* IssueBoardLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33B44C55D66E77F8899AABB /* IssueBoardLocalStore.swift */; };
 		B44B55C66D77E88F99AABBCC /* YouTrackIssueBoardRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A44B55C66D77E88F99AABBCC /* YouTrackIssueBoardRepository.swift */; };
 		B5876614E6E7D392F24AB00E /* YouTrackAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1BD79F1B118CDA555E3FDC0 /* YouTrackAPIClient.swift */; };
 		B5E95DA444F525E699F17F2F /* AppAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 79FB59A8C56FB49F29358D40 /* AppAuth */; };
-		B6F7001D7CF24BDB9EF0D0A7 /* MarkdownTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E827C5F39D5E4DFEA06C2463 /* MarkdownTextView.swift */; };
-		B8AB6665E8494092BAD781CD /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4FEE5B968D4FFFBC1197E1 /* AppTheme.swift */; };
+		B6F7001D7CF24BDB9EF0D0A7 /* MarkdownParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E827C5F39D5E4DFEA06C2463 /* MarkdownParsing.swift */; };
 		B9C0A1D2E3F4A5B6C7D8E9F1 /* SavedQueryLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C0A1D2E3F4A5B6C7D8E9F1 /* SavedQueryLocalStore.swift */; };
-		BB9383DD8D6501FAF39C122F /* IssueDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F4883822D7B393D38B7D0BD /* IssueDetailView.swift */; };
-		C0FFEE1234567890ABCDEF02 /* IssueBadgeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE1234567890ABCDEF01 /* IssueBadgeViews.swift */; };
-		C1D2E3F405060708090A0B0C /* IssueBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* IssueBoardView.swift */; };
 		C2D3E4F5060708090A0B0C0D /* IssueDraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2B3C4D5E6F708192A3B4C5D /* IssueDraftStore.swift */; };
 		C4B1BC2E20F44F49838A214A /* TodoInlineMarkdownParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C31721A6EE9426BACCAE11D /* TodoInlineMarkdownParser.swift */; };
 		C55B7C7860CC7969C3FB47B8 /* IssueDraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2B3C4D5E6F708192A3B4C5D /* IssueDraftStore.swift */; };
 		C8D69D755B9F5965999415BA /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC1761A3048AA9CE39B1317D /* AppMain.swift */; };
+		453CE1F405D24F4AB451C36E /* TodoWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75621896DB78494C805CFED6 /* TodoWindowController.swift */; };
+		DA56A4F1815141B896301B2B /* TodoDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F1D83D61C4244967A34CD /* TodoDocument.swift */; };
+		6551075E313A429DB79F617C /* TodoTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AE139278D94B2EB628665A /* TodoTextView.swift */; };
+		C0B79E414137416B88C1135D /* TodoIssuePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97425F79E920420EA06911D9 /* TodoIssuePreview.swift */; };
+		62ABFC0600B1459D9E07257F /* TodoIssueLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE991B32CEC49C1984539D6 /* TodoIssueLookup.swift */; };
+		829048BC586F4AC8B8CBC50C /* TodoAccounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9040DB4A35554E098A66FCF0 /* TodoAccounts.swift */; };
+		34807CF8DA8D41FE9F2E4796 /* TodoSmartArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07990336DD3A4EDF8E9701C2 /* TodoSmartArea.swift */; };
 		C8E2D3F4A5B6C7D8E9F0A112 /* StoredAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D1C9A2F3E4B5C6D7E8F901 /* StoredAccount.swift */; };
 		CCB6FC4CB76C79D60B3D8268 /* YouTrackIssueRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AB6E61C64224428A2A41938 /* YouTrackIssueRepository.swift */; };
 		D4E5F60708090A0B0C0D0E0F /* IssueDraftStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D4E5F60708090A0B0C0E0F /* IssueDraftStoreTests.swift */; };
 		D83E1A03384C1487B4036784 /* AuthRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A2BB972C688C970A43F8706 /* AuthRepository.swift */; };
-		DBAD2E130516EF0E97DA9505 /* IssueWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9834245476CD9C6340D38207 /* IssueWindows.swift */; };
 		E128AACDDE7DC1D07E2A4004 /* IssueAttachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F6D0374F7E4408A078BCF5 /* IssueAttachment.swift */; };
 		E503D754E49097AD959569AD /* YouTrackProjectRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17406340445C66429F51F7FD /* YouTrackProjectRepository.swift */; };
 		E5F40BB5A38E6E23094C871B /* LoggingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E846A3202CA8FD93450D72F /* LoggingService.swift */; };
 		E830DA0BDF2A88981E76A320 /* YouTrackAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1BD79F1B118CDA555E3FDC0 /* YouTrackAPIClient.swift */; };
 		E9C4B2243C4A344ED73BAE55 /* AppAuthRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71AE2BCD07827D3738BDD3D /* AppAuthRepository.swift */; };
 		EC7712F0B7C46B5847549B9E /* IssueLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA656EE8697E8D9E35288508 /* IssueLocalStore.swift */; };
-		EE1E07C0A405D6A416EB6A4D /* IssueListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2BF004390F090F845328D6B /* IssueListView.swift */; };
-		EE1E07C1A405D6A416EB6A4E /* IssueProgressListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2BF004490F090F845328D6C /* IssueProgressListView.swift */; };
 		EFFB5813E3F53F8EBD89F58A /* NetworkRequestMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9B8C7D6E5F40123456789AB /* NetworkRequestMonitor.swift */; };
 		F058AB58B54E3B5254042C54 /* YouTrackIssueFieldRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF3553D7D4004AB2A92811DD /* YouTrackIssueFieldRepository.swift */; };
-		F0D1C2B3A4E5968778695A4B /* UserAvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0D1C2B3A4E5968778695A4C /* UserAvatarView.swift */; };
 		F0D1C2B3A4E5968778695A4D /* IssueDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0D1C2B3A4E5968778695A4E /* IssueDetail.swift */; };
-		F1A2B3C4D5E6F708192A3B4C /* AppKitWindowContentControllers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A2B3C4D5E6F708192A3B4C /* AppKitWindowContentControllers.swift */; };
 		F5F9DF80F6C67652AFC7D5C8 /* IssueField.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE9F4461DE8B8BB59A4A40DC /* IssueField.swift */; };
+		63EAD5E83A854559A896EC4A /* NewIssueViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9362A9D68F014E3C93005DBF /* NewIssueViewModel.swift */; };
+		1B2244936EC64FF890AA85FC /* IssueAIAssistViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C3513D61121499EB174E538 /* IssueAIAssistViewModel.swift */; };
+		C22CA2EE0FDE44AAAB66B104 /* TodoListMarkdownStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E1E24A52EB1471892A3EB51 /* TodoListMarkdownStore.swift */; };
+		427C75FB68234F05A22EB0CA /* TodoListDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 983A95587E764C1DA97BC2AB /* TodoListDocument.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -135,7 +128,7 @@
 		0320DC32451D113DE40CC6ED /* YouTrekMobileApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = YouTrekMobileApp.swift; sourceTree = "<group>"; };
 		03C386EF2EEB26BC00BF8B68 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Sources/YouTrek/Assets.xcassets; sourceTree = "<group>"; };
 		03C386F22F27D9D500BF8B68 /* YouTrek.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = YouTrek.entitlements; sourceTree = "<group>"; };
-		0BF8D7F6E11A42FDA2178071 /* CommandPaletteDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandPaletteDialog.swift; sourceTree = "<group>"; };
+		024219569C3B44239C957152 /* YouTrek-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = YouTrek-Info.plist; sourceTree = "<group>"; };
 		0C31721A6EE9426BACCAE11D /* TodoInlineMarkdownParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoInlineMarkdownParser.swift; sourceTree = "<group>"; };
 		0CC1D8D1231CC2E467087682 /* ConflictNotice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConflictNotice.swift; sourceTree = "<group>"; };
 		138A65DE64414C11B8195521 /* TodoListEditorDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoListEditorDependencies.swift; sourceTree = "<group>"; };
@@ -150,16 +143,13 @@
 		259D750A7F2F67E76894DD3F /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
 		265D07AEAB2FF911AE2E8467 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		2AE80E5F4EA04BE5A252AD14 /* SyncOperationQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncOperationQueueTests.swift; sourceTree = "<group>"; };
-		2E4FEE5B968D4FFFBC1197E1 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		3E846A3202CA8FD93450D72F /* LoggingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoggingService.swift; sourceTree = "<group>"; };
 		408D4303547C4927B7B39CC9 /* TodoChecklistParsing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoChecklistParsing.swift; sourceTree = "<group>"; };
 		413164C575D17B66BEBD006E /* IssueRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueRepository.swift; sourceTree = "<group>"; };
 		41A20A5EA468A3FDD6C766F3 /* SyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncCoordinator.swift; sourceTree = "<group>"; };
-		4A7250E3A5DD409013899A4B /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		4AB6E61C64224428A2A41938 /* YouTrackIssueRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTrackIssueRepository.swift; sourceTree = "<group>"; };
 		4E1E46F7C4BD4B5E8068A8C6 /* TodoChecklistMarkdownRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoChecklistMarkdownRenderer.swift; sourceTree = "<group>"; };
 		4EE25293D0B475678E0E9AAD /* PeopleRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleRepository.swift; sourceTree = "<group>"; };
-		5127E6BFCB6228BCCACF3248 /* AppMenus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/YouTrek/App/unused_swiftui/AppMenus.swift; sourceTree = SOURCE_ROOT; };
 		514CB17B6579A110024B5E48 /* YouTrekMobileRootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = YouTrekMobileRootView.swift; sourceTree = "<group>"; };
 		5B1C2F282B4D8595FFBEBFCA /* YouTrekMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YouTrekMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		603472AD6E49B166DD1EAE1E /* Issue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Issue.swift; sourceTree = "<group>"; };
@@ -170,62 +160,51 @@
 		86D2C2DB3FD959E98B994951 /* KeychainStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStorage.swift; sourceTree = "<group>"; };
 		8D3751AABB25A233B2008788 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		8EBD085B49E4D2450109D389 /* YouTrackIssueRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTrackIssueRepositoryTests.swift; sourceTree = "<group>"; };
-		8F4883822D7B393D38B7D0BD /* IssueDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueDetailView.swift; sourceTree = "<group>"; };
-		96D7F507180F29C1DBEBFD1A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/YouTrek/App/unused_swiftui/SettingsView.swift; sourceTree = SOURCE_ROOT; };
-		9834245476CD9C6340D38207 /* IssueWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueWindows.swift; sourceTree = "<group>"; };
 		A11B22C33D44E55F66778899 /* IssueBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueBoard.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B5C /* IssueBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueBoardView.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B6C /* TodoListEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoListEditorViewModel.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B6E /* TodoListContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoListContentView.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B71 /* TodoListEditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoListEditorTests.swift; sourceTree = "<group>"; };
 		A1F0E1B28F16D4C39B3F8A00 /* AppConfigurationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfigurationStore.swift; sourceTree = "<group>"; };
 		A1F0E1B28F16D4C39B3F8A02 /* SwitchableRepositories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchableRepositories.swift; sourceTree = "<group>"; };
 		A1F0E1B28F16D4C39B3F8A04 /* ManualTokenAuthRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualTokenAuthRepository.swift; sourceTree = "<group>"; };
-		A1F0E1B28F16D4C39B3F8A06 /* SetupWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupWindow.swift; sourceTree = "<group>"; };
 		A22B33C44D55E66F778899AA /* IssueBoardRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueBoardRepository.swift; sourceTree = "<group>"; };
 		A2B3C4D5E6F708192A3B4C5D /* IssueDraftStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueDraftStore.swift; sourceTree = "<group>"; };
 		A33B44C55D66E77F8899AABB /* IssueBoardLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueBoardLocalStore.swift; sourceTree = "<group>"; };
 		A44B55C66D77E88F99AABBCC /* YouTrackIssueBoardRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTrackIssueBoardRepository.swift; sourceTree = "<group>"; };
-		A7B3D2E14F5A6789BC0D1E21 /* RootContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/YouTrek/App/unused_swiftui/RootContentView.swift; sourceTree = SOURCE_ROOT; };
-		A7B3D2E14F5A6789BC0D1E22 /* RootContentView+Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/YouTrek/App/unused_swiftui/RootContentView+Layout.swift"; sourceTree = SOURCE_ROOT; };
-		A7B3D2E14F5A6789BC0D1E23 /* RootContentView+Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/YouTrek/App/unused_swiftui/RootContentView+Sidebar.swift"; sourceTree = SOURCE_ROOT; };
-		A7B3D2E14F5A6789BC0D1E24 /* RootContentView+Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/YouTrek/App/unused_swiftui/RootContentView+Main.swift"; sourceTree = SOURCE_ROOT; };
-		A7B3D2E14F5A6789BC0D1E25 /* RootContentView+Inspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/YouTrek/App/unused_swiftui/RootContentView+Inspector.swift"; sourceTree = SOURCE_ROOT; };
-		A7B3D2E14F5A6789BC0D1E26 /* RootContentView+Helpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/YouTrek/App/unused_swiftui/RootContentView+Helpers.swift"; sourceTree = SOURCE_ROOT; };
 		A92AE8BE50547C2CAF88F728 /* YouTrekMobile.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = YouTrekMobile.entitlements; sourceTree = "<group>"; };
 		A9B8C7D6E5F40123456789AB /* NetworkRequestMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkRequestMonitor.swift; sourceTree = "<group>"; };
-		A9B8C7D6E5F40123456789AD /* NetworkRequestFooterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkRequestFooterView.swift; sourceTree = "<group>"; };
 		A9C0A1D2E3F4A5B6C7D8E9F1 /* SavedQueryLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedQueryLocalStore.swift; sourceTree = "<group>"; };
-		AE4E28048614444791892CC7 /* ConflictResolutionDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConflictResolutionDialog.swift; sourceTree = "<group>"; };
 		B19ECD87B561BBF7954653FA /* YouTrek.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YouTrek.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B442E27086830234EEC05CF8 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B71AE2BCD07827D3738BDD3D /* AppAuthRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAuthRepository.swift; sourceTree = "<group>"; };
 		B7D1C9A2F3E4B5C6D7E8F901 /* StoredAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredAccount.swift; sourceTree = "<group>"; };
 		BCADEBB49EB84E5BB481AFA5 /* SyncOperationQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncOperationQueue.swift; sourceTree = "<group>"; };
-		C0FFEE1234567890ABCDEF01 /* IssueBadgeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueBadgeViews.swift; sourceTree = "<group>"; };
 		C3D4E5F60708090A0B0C0E0F /* IssueDraftStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueDraftStoreTests.swift; sourceTree = "<group>"; };
-		CC68C73EC8C04D7FA2BABD20 /* AttachmentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentViews.swift; sourceTree = "<group>"; };
-		D2BF004390F090F845328D6B /* IssueListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueListView.swift; sourceTree = "<group>"; };
-		D2BF004490F090F845328D6C /* IssueProgressListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueProgressListView.swift; sourceTree = "<group>"; };
 		D4FE22D10515F3D19C04518D /* YouTrackOAuthConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTrackOAuthConfiguration.swift; sourceTree = "<group>"; };
 		DA656EE8697E8D9E35288508 /* IssueLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueLocalStore.swift; sourceTree = "<group>"; };
 		DC1DE75EC3C2A956735D746D /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DE9F4461DE8B8BB59A4A40DC /* IssueField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueField.swift; sourceTree = "<group>"; };
 		DF8B1638D8B77ADD01D2C33E /* YouTrackPeopleRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTrackPeopleRepository.swift; sourceTree = "<group>"; };
-		E1A2B3C4D5E6F708192A3B4C /* AppKitWindowContentControllers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppKitWindowContentControllers.swift; sourceTree = "<group>"; };
-		E827C5F39D5E4DFEA06C2463 /* MarkdownTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownTextView.swift; sourceTree = "<group>"; };
+		E827C5F39D5E4DFEA06C2463 /* MarkdownParsing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownParsing.swift; sourceTree = "<group>"; };
 		EC1761A3048AA9CE39B1317D /* AppMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMain.swift; sourceTree = "<group>"; };
+		75621896DB78494C805CFED6 /* TodoWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoWindowController.swift; sourceTree = "<group>"; };
+		CD2F1D83D61C4244967A34CD /* TodoDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoDocument.swift; sourceTree = "<group>"; };
+		A5AE139278D94B2EB628665A /* TodoTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoTextView.swift; sourceTree = "<group>"; };
+		97425F79E920420EA06911D9 /* TodoIssuePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoIssuePreview.swift; sourceTree = "<group>"; };
+		3EE991B32CEC49C1984539D6 /* TodoIssueLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoIssueLookup.swift; sourceTree = "<group>"; };
+		9040DB4A35554E098A66FCF0 /* TodoAccounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoAccounts.swift; sourceTree = "<group>"; };
+		07990336DD3A4EDF8E9701C2 /* TodoSmartArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoSmartArea.swift; sourceTree = "<group>"; };
 		EF3553D7D4004AB2A92811DD /* YouTrackIssueFieldRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTrackIssueFieldRepository.swift; sourceTree = "<group>"; };
-		F0D1C2B3A4E5968778695A4C /* UserAvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatarView.swift; sourceTree = "<group>"; };
 		F0D1C2B3A4E5968778695A4E /* IssueDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueDetail.swift; sourceTree = "<group>"; };
 		F1BD79F1B118CDA555E3FDC0 /* YouTrackAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTrackAPIClient.swift; sourceTree = "<group>"; };
 		F1F6D0374F7E4408A078BCF5 /* IssueAttachment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueAttachment.swift; sourceTree = "<group>"; };
 		F6CF48AB03BE902B7518C446 /* YouTrekMobileBootstrap.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = YouTrekMobileBootstrap.swift; sourceTree = "<group>"; };
-		F6FA72E4D9ACF4E1772ABD7F /* NewIssueToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewIssueToolbar.swift; sourceTree = "<group>"; };
-		F6FA72E4D9ACF4E1772ABD80 /* NewIssueDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewIssueDialog.swift; sourceTree = "<group>"; };
 		FB27A62160674AF58AB8D782 /* TodoIssueIDParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoIssueIDParser.swift; sourceTree = "<group>"; };
 		FD57D8CD24C08703B24D3C86 /* TelemetryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryService.swift; sourceTree = "<group>"; };
 		FF2DFD58E618AA42ED5A0EBF /* IssueFieldRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueFieldRepository.swift; sourceTree = "<group>"; };
+		9362A9D68F014E3C93005DBF /* NewIssueViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewIssueViewModel.swift; sourceTree = "<group>"; };
+		7C3513D61121499EB174E538 /* IssueAIAssistViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueAIAssistViewModel.swift; sourceTree = "<group>"; };
+		6E1E24A52EB1471892A3EB51 /* TodoListMarkdownStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoListMarkdownStore.swift; sourceTree = "<group>"; };
+		983A95587E764C1DA97BC2AB /* TodoListDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoListDocument.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -266,6 +245,8 @@
 			isa = PBXGroup;
 			children = (
 				8D3751AABB25A233B2008788 /* AppState.swift */,
+				7C3513D61121499EB174E538 /* IssueAIAssistViewModel.swift */,
+				9362A9D68F014E3C93005DBF /* NewIssueViewModel.swift */,
 			);
 			path = ViewModels;
 			sourceTree = "<group>";
@@ -324,6 +305,7 @@
 			isa = PBXGroup;
 			children = (
 				259D750A7F2F67E76894DD3F /* AppContainer.swift */,
+				6E1E24A52EB1471892A3EB51 /* TodoListMarkdownStore.swift */,
 				86D2C2DB3FD959E98B994951 /* KeychainStorage.swift */,
 				A1F0E1B28F16D4C39B3F8A00 /* AppConfigurationStore.swift */,
 				B7D1C9A2F3E4B5C6D7E8F901 /* StoredAccount.swift */,
@@ -343,14 +325,6 @@
 			path = Logging;
 			sourceTree = "<group>";
 		};
-		61924FB0317DB9C6DA07374F /* Menus */ = {
-			isa = PBXGroup;
-			children = (
-				5127E6BFCB6228BCCACF3248 /* AppMenus.swift */,
-			);
-			path = Menus;
-			sourceTree = "<group>";
-		};
 		6DF3A370813AC3E82C4226B5 /* Networking */ = {
 			isa = PBXGroup;
 			children = (
@@ -363,26 +337,6 @@
 				1A2B3C4D5E6F708192A3B4C7 /* YouTrackSavedQueryRepository.swift */,
 			);
 			path = Networking;
-			sourceTree = "<group>";
-		};
-		78078B57735A8D543CAA0E0A /* UI */ = {
-			isa = PBXGroup;
-			children = (
-				E1A2B3C4D5E6F708192A3B4C /* AppKitWindowContentControllers.swift */,
-				4A7250E3A5DD409013899A4B /* RootView.swift */,
-				A7B3D2E14F5A6789BC0D1E21 /* RootContentView.swift */,
-				A7B3D2E14F5A6789BC0D1E22 /* RootContentView+Layout.swift */,
-				A7B3D2E14F5A6789BC0D1E23 /* RootContentView+Sidebar.swift */,
-				A7B3D2E14F5A6789BC0D1E24 /* RootContentView+Main.swift */,
-				A7B3D2E14F5A6789BC0D1E25 /* RootContentView+Inspector.swift */,
-				A7B3D2E14F5A6789BC0D1E26 /* RootContentView+Helpers.swift */,
-				D0AB2C53443C67FC515AE1E8 /* Common */,
-				BD3334A3D8FDD36898ED02E8 /* IssueDetail */,
-				AEE1832E3065BE4BE02CC565 /* IssueList */,
-				B6A7C8D9E0F1122334455667 /* IssueBoard */,
-				A1B2C3D4E5F60718293A4B70 /* Todo */,
-			);
-			path = UI;
 			sourceTree = "<group>";
 		};
 		78D300D18D4011F501E7E46E /* Models */ = {
@@ -440,8 +394,8 @@
 		A1B2C3D4E5F60718293A4B70 /* Todo */ = {
 			isa = PBXGroup;
 			children = (
-				A1B2C3D4E5F60718293A4B6E /* TodoListContentView.swift */,
 				A1B2C3D4E5F60718293A4B6C /* TodoListEditorViewModel.swift */,
+				983A95587E764C1DA97BC2AB /* TodoListDocument.swift */,
 				138A65DE64414C11B8195521 /* TodoListEditorDependencies.swift */,
 				FB27A62160674AF58AB8D782 /* TodoIssueIDParser.swift */,
 				0C31721A6EE9426BACCAE11D /* TodoInlineMarkdownParser.swift */,
@@ -451,19 +405,11 @@
 			path = Todo;
 			sourceTree = "<group>";
 		};
-		AEE1832E3065BE4BE02CC565 /* IssueList */ = {
-			isa = PBXGroup;
-			children = (
-				D2BF004390F090F845328D6B /* IssueListView.swift */,
-				D2BF004490F090F845328D6C /* IssueProgressListView.swift */,
-			);
-			path = IssueList;
-			sourceTree = "<group>";
-		};
 		B25E8A866526AF9210A0F974 = {
 			isa = PBXGroup;
 			children = (
 				03C386F22F27D9D500BF8B68 /* YouTrek.entitlements */,
+				024219569C3B44239C957152 /* YouTrek-Info.plist */,
 				03C386EF2EEB26BC00BF8B68 /* Assets.xcassets */,
 				95AC1BC550B7FDE44AD3CCE2 /* Sources */,
 				FBE4E18818B112C66C8092BE /* Tests */,
@@ -471,14 +417,6 @@
 				BCF2F709A37DBFB5839B2301 /* Frameworks */,
 				A92AE8BE50547C2CAF88F728 /* YouTrekMobile.entitlements */,
 			);
-			sourceTree = "<group>";
-		};
-		B6A7C8D9E0F1122334455667 /* IssueBoard */ = {
-			isa = PBXGroup;
-			children = (
-				A1B2C3D4E5F60718293A4B5C /* IssueBoardView.swift */,
-			);
-			path = IssueBoard;
 			sourceTree = "<group>";
 		};
 		BA383389B3C4422CDD556790 /* Repositories */ = {
@@ -501,14 +439,6 @@
 				83B61157A7048052FE26167E /* iOS */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		BD3334A3D8FDD36898ED02E8 /* IssueDetail */ = {
-			isa = PBXGroup;
-			children = (
-				8F4883822D7B393D38B7D0BD /* IssueDetailView.swift */,
-			);
-			path = IssueDetail;
 			sourceTree = "<group>";
 		};
 		BDD37F138DABF9207822D405 /* YouTrek */ = {
@@ -541,23 +471,6 @@
 			path = Data;
 			sourceTree = "<group>";
 		};
-		D0AB2C53443C67FC515AE1E8 /* Common */ = {
-			isa = PBXGroup;
-			children = (
-				AE4E28048614444791892CC7 /* ConflictResolutionDialog.swift */,
-				F0D1C2B3A4E5968778695A4C /* UserAvatarView.swift */,
-				F6FA72E4D9ACF4E1772ABD7F /* NewIssueToolbar.swift */,
-				F6FA72E4D9ACF4E1772ABD80 /* NewIssueDialog.swift */,
-				0BF8D7F6E11A42FDA2178071 /* CommandPaletteDialog.swift */,
-				C0FFEE1234567890ABCDEF01 /* IssueBadgeViews.swift */,
-				E827C5F39D5E4DFEA06C2463 /* MarkdownTextView.swift */,
-				CC68C73EC8C04D7FA2BABD20 /* AttachmentViews.swift */,
-				96D7F507180F29C1DBEBFD1A /* SettingsView.swift */,
-				A9B8C7D6E5F40123456789AD /* NetworkRequestFooterView.swift */,
-			);
-			path = Common;
-			sourceTree = "<group>";
-		};
 		E10D94A1B52F2B543F87B972 /* DB */ = {
 			isa = PBXGroup;
 			children = (
@@ -586,21 +499,14 @@
 			path = Telemetry;
 			sourceTree = "<group>";
 		};
-		F727FF97986C06DDD338E301 /* Windows */ = {
-			isa = PBXGroup;
-			children = (
-				9834245476CD9C6340D38207 /* IssueWindows.swift */,
-				A1F0E1B28F16D4C39B3F8A06 /* SetupWindow.swift */,
-			);
-			path = Windows;
-			sourceTree = "<group>";
-		};
 		F867F76076DF1A8D3DEA7719 /* Domain */ = {
 			isa = PBXGroup;
 			children = (
 				78D300D18D4011F501E7E46E /* Models */,
 				BA383389B3C4422CDD556790 /* Repositories */,
 				2DC391CDFBB11198F1B3886C /* ViewModels */,
+				A1B2C3D4E5F60718293A4B70 /* Todo */,
+				E827C5F39D5E4DFEA06C2463 /* MarkdownParsing.swift */,
 			);
 			path = Domain;
 			sourceTree = "<group>";
@@ -616,11 +522,14 @@
 		FEFF6AE4B7587784284FCA51 /* App */ = {
 			isa = PBXGroup;
 			children = (
-				2E4FEE5B968D4FFFBC1197E1 /* AppTheme.swift */,
 				EC1761A3048AA9CE39B1317D /* AppMain.swift */,
-				61924FB0317DB9C6DA07374F /* Menus */,
-				78078B57735A8D543CAA0E0A /* UI */,
-				F727FF97986C06DDD338E301 /* Windows */,
+				75621896DB78494C805CFED6 /* TodoWindowController.swift */,
+				CD2F1D83D61C4244967A34CD /* TodoDocument.swift */,
+				A5AE139278D94B2EB628665A /* TodoTextView.swift */,
+				97425F79E920420EA06911D9 /* TodoIssuePreview.swift */,
+				3EE991B32CEC49C1984539D6 /* TodoIssueLookup.swift */,
+				9040DB4A35554E098A66FCF0 /* TodoAccounts.swift */,
+				07990336DD3A4EDF8E9701C2 /* TodoSmartArea.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -807,12 +716,21 @@
 			files = (
 				E9C4B2243C4A344ED73BAE55 /* AppAuthRepository.swift in Sources */,
 				2C7F193FF8B70AEE455E2DA1 /* AppContainer.swift in Sources */,
+				C22CA2EE0FDE44AAAB66B104 /* TodoListMarkdownStore.swift in Sources */,
 				B1F0E1B28F16D4C39B3F8A01 /* AppConfigurationStore.swift in Sources */,
 				C8E2D3F4A5B6C7D8E9F0A112 /* StoredAccount.swift in Sources */,
 				A9B8C7D6E5F40123456789AC /* NetworkRequestMonitor.swift in Sources */,
 				C8D69D755B9F5965999415BA /* AppMain.swift in Sources */,
-				B8AB6665E8494092BAD781CD /* AppTheme.swift in Sources */,
+				453CE1F405D24F4AB451C36E /* TodoWindowController.swift in Sources */,
+				DA56A4F1815141B896301B2B /* TodoDocument.swift in Sources */,
+				6551075E313A429DB79F617C /* TodoTextView.swift in Sources */,
+				C0B79E414137416B88C1135D /* TodoIssuePreview.swift in Sources */,
+				62ABFC0600B1459D9E07257F /* TodoIssueLookup.swift in Sources */,
+				829048BC586F4AC8B8CBC50C /* TodoAccounts.swift in Sources */,
+				34807CF8DA8D41FE9F2E4796 /* TodoSmartArea.swift in Sources */,
 				08C5D4B53937B5F198D5F1A4 /* AppState.swift in Sources */,
+				1B2244936EC64FF890AA85FC /* IssueAIAssistViewModel.swift in Sources */,
+				63EAD5E83A854559A896EC4A /* NewIssueViewModel.swift in Sources */,
 				9BD6E38CB0F148EE071F5ED7 /* AuthRepository.swift in Sources */,
 				2C2E2C2E2C2E2C2E2C2E2C2E /* CLIEntrypoint.swift in Sources */,
 				2D2E2D2E2D2E2D2E2D2E2D2E /* CLIInstaller.swift in Sources */,
@@ -822,10 +740,6 @@
 				F0D1C2B3A4E5968778695A4D /* IssueDetail.swift in Sources */,
 				34624FC5D5AC4824962DC87C /* IssueAttachment.swift in Sources */,
 				B11B22C33D44E55F66778899 /* IssueBoard.swift in Sources */,
-				BB9383DD8D6501FAF39C122F /* IssueDetailView.swift in Sources */,
-				C1D2E3F405060708090A0B0C /* IssueBoardView.swift in Sources */,
-				EE1E07C0A405D6A416EB6A4D /* IssueListView.swift in Sources */,
-				EE1E07C1A405D6A416EB6A4E /* IssueProgressListView.swift in Sources */,
 				C2D3E4F5060708090A0B0C0D /* IssueDraftStore.swift in Sources */,
 				17484CD88BC62E1E13CF6D9D /* IssueLocalStore.swift in Sources */,
 				B33B44C55D66E77F8899AABB /* IssueBoardLocalStore.swift in Sources */,
@@ -835,28 +749,17 @@
 				711FBBDF964284FEE9060EA9 /* IssueFieldRepository.swift in Sources */,
 				5FF6DD8ABD04D24EB1CB3B43 /* PeopleRepository.swift in Sources */,
 				B22B33C44D55E66F778899AA /* IssueBoardRepository.swift in Sources */,
-				DBAD2E130516EF0E97DA9505 /* IssueWindows.swift in Sources */,
 				2AEC69A4C7052D80523516F2 /* KeychainStorage.swift in Sources */,
 				AE532ADB1F8E36F39E0B6FFF /* LoggingService.swift in Sources */,
 				B1F0E1B28F16D4C39B3F8A05 /* ManualTokenAuthRepository.swift in Sources */,
-				6A1F91B3569145A98D660C5E /* ConflictResolutionDialog.swift in Sources */,
-				A9B8C7D6E5F40123456789AE /* NetworkRequestFooterView.swift in Sources */,
-				F0D1C2B3A4E5968778695A4B /* UserAvatarView.swift in Sources */,
-				778FF05D4EAC43E62857C01D /* NewIssueToolbar.swift in Sources */,
-				778FF05D4EAC43E62857C01E /* NewIssueDialog.swift in Sources */,
-				6154B2B141184ED2B93861A6 /* CommandPaletteDialog.swift in Sources */,
-				C0FFEE1234567890ABCDEF02 /* IssueBadgeViews.swift in Sources */,
-				B6F7001D7CF24BDB9EF0D0A7 /* MarkdownTextView.swift in Sources */,
-				240719BA093F4DB3B371E4BC /* AttachmentViews.swift in Sources */,
+				B6F7001D7CF24BDB9EF0D0A7 /* MarkdownParsing.swift in Sources */,
 				7B01B951558244F8B758DFB5 /* TodoListEditorDependencies.swift in Sources */,
 				553B1161EE25492CBD4E5960 /* TodoIssueIDParser.swift in Sources */,
 				C4B1BC2E20F44F49838A214A /* TodoInlineMarkdownParser.swift in Sources */,
 				7AE22AB917B4430D9243B77F /* TodoChecklistMarkdownRenderer.swift in Sources */,
 				9DB8D80B206C40708C943193 /* TodoChecklistParsing.swift in Sources */,
 				A1B2C3D4E5F60718293A4B6D /* TodoListEditorViewModel.swift in Sources */,
-				A1B2C3D4E5F60718293A4B6F /* TodoListContentView.swift in Sources */,
-				F1A2B3C4D5E6F708192A3B4C /* AppKitWindowContentControllers.swift in Sources */,
-				ACB37911A7D5C715F95EA95D /* RootView.swift in Sources */,
+				427C75FB68234F05A22EB0CA /* TodoListDocument.swift in Sources */,
 				2A3B4C5D6E7F8091A2B3C4D5 /* SavedQuery.swift in Sources */,
 				2A3B4C5D6E7F8091A2B3C4D6 /* SavedQueryRepository.swift in Sources */,
 				67267D8D7D4B0FE29F5DEB44 /* SidebarItem.swift in Sources */,
@@ -864,7 +767,6 @@
 				90DD2022BD6F618D47EB07C3 /* SyncCoordinator.swift in Sources */,
 				6B0CC68F84764DA397C2D889 /* SyncOperationQueue.swift in Sources */,
 				2B34B76673342CA002EF1E32 /* TelemetryService.swift in Sources */,
-				B1F0E1B28F16D4C39B3F8A07 /* SetupWindow.swift in Sources */,
 				E830DA0BDF2A88981E76A320 /* YouTrackAPIClient.swift in Sources */,
 				CCB6FC4CB76C79D60B3D8268 /* YouTrackIssueRepository.swift in Sources */,
 				E503D754E49097AD959569AD /* YouTrackProjectRepository.swift in Sources */,
@@ -980,6 +882,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				AUTOMATION_APPLE_EVENTS = NO;
 				CODE_SIGN_ENTITLEMENTS = YouTrek.entitlements;
+				INFOPLIST_FILE = "YouTrek-Info.plist";
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 49PJNAT2WC;
@@ -1175,6 +1078,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				AUTOMATION_APPLE_EVENTS = NO;
 				CODE_SIGN_ENTITLEMENTS = YouTrek.entitlements;
+				INFOPLIST_FILE = "YouTrek-Info.plist";
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 49PJNAT2WC;

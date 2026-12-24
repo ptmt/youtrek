@@ -10,8 +10,6 @@ DERIVED_DATA="${DERIVED_DATA_PATH:-"$ROOT_DIR/build/DerivedData"}"
 APP_PATH="${APP_PATH:-"$DERIVED_DATA/Build/Products/Debug/YouTrek.app"}"
 BIN_PATH="${BIN_PATH:-"$APP_PATH/Contents/MacOS/YouTrek"}"
 BUILD=false
-LAUNCH=true
-RELAUNCH=true
 
 usage() {
   cat <<'USAGE'
@@ -22,8 +20,6 @@ Options:
   --base-url <url>      YouTrack base URL (or set YOUTRACK_BASE_URL)
   --base-url-file <path>Path to file containing base URL (default: ~/.youtrek.base_url)
   --build               Build the app if the binary is missing
-  --no-launch           Do not open the app after saving the token
-  --no-relaunch         Do not quit/relaunch the app before opening
   --help                Show this help
 USAGE
 }
@@ -65,12 +61,8 @@ while [[ $# -gt 0 ]]; do
       BUILD=true
       shift
       ;;
-    --no-launch)
-      LAUNCH=false
-      shift
-      ;;
-    --no-relaunch)
-      RELAUNCH=false
+    --no-launch|--no-relaunch)
+      # Older callers supplied these when the desktop app launched automatically.
       shift
       ;;
     --help|-h)
@@ -127,11 +119,3 @@ fi
 
 echo "Saving token to keychain (token not printed)."
 "$BIN_PATH" auth login --base-url "$BASE_URL" --token "$TOKEN"
-
-if [[ "$LAUNCH" == true ]]; then
-  if [[ "$RELAUNCH" == true ]]; then
-    /usr/bin/osascript -e 'tell application "YouTrek" to if it is running then quit' >/dev/null 2>&1 || true
-    sleep 1
-  fi
-  open "$APP_PATH"
-fi

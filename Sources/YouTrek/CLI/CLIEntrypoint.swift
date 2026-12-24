@@ -1,25 +1,9 @@
 import Foundation
 
 enum CLIEntrypoint {
-    static func shouldRun(arguments: [String]) -> Bool {
-        guard arguments.count > 1 else { return false }
-        let first = arguments[1]
-        let knownCommands: Set<String> = [
-            "auth",
-            "issues",
-            "agile-boards",
-            "saved-queries",
-            "install-cli",
-            "cli",
-            "help",
-            "--help",
-            "-h"
-        ]
-        return knownCommands.contains(first)
-    }
-
     static func runAndExit(arguments: [String]) async -> Never {
         let exitCode = await CLIRunner.run(arguments: Array(arguments.dropFirst()))
+        AppConfigurationStore.drainPendingSyncedMetadataWrites()
         exit(Int32(exitCode))
     }
 }
@@ -143,16 +127,10 @@ private enum CLIRunner {
             let store = AppConfigurationStore()
             let baseURLOverride = parsed.options["--base-url"] ?? ProcessInfo.processInfo.environment["YOUTRACK_BASE_URL"]
             let baseURL = try resolveBaseURL(override: baseURLOverride, store: store, required: true)
-            let account = store.upsertAccount(
-                baseURL: baseURL,
-                authMethod: .token,
-                allowBaseURLOnlyMatch: true
-            )
-            try store.save(token: token)
-
-            CLIOutput.printInfo("Token saved. Base URL: \(baseURL.absoluteString)")
+            let account = try await store.connectAccount(url: baseURL, token: token, activate: true)
+            CLIOutput.printInfo("Token saved. Base URL: \(account.baseURL)")
             CLIOutput.printInfo("Account ID: \(account.id.uuidString)")
-            await performInitialSync(baseURL: baseURL, token: token)
+            await performInitialSync(baseURL: StoredAccount.apiEndpoint(for: baseURL), token: token, accountID: account.id)
             return 0
         default:
             throw CLIError.invalidCommand("auth \(subcommand)")
@@ -621,12 +599,11 @@ private enum CLIRunner {
         return store.loadToken()
     }
 
-    private static func performInitialSync(baseURL: URL, token: String) async {
+    private static func performInitialSync(baseURL: URL, token: String, accountID: UUID) async {
         let configuration = YouTrackAPIConfiguration(baseURL: baseURL, tokenProvider: .constant(token))
         let issueRepository = YouTrackIssueRepository(configuration: configuration)
         let boardRepository = YouTrackIssueBoardRepository(configuration: configuration)
         let savedQueryRepository = YouTrackSavedQueryRepository(configuration: configuration)
-        let accountID = AppConfigurationStore().activeAccountID()
         let issueStore = IssueLocalStore(accountID: accountID)
         let boardStore = IssueBoardLocalStore(accountID: accountID)
         let totalSteps = 3

@@ -1,4 +1,26 @@
-# ARCHITECTURE.md — macOS “Tahoe 26” Issue-Tracker Client (Swift)
+# YouTrek engine
+
+The macOS entry point launches an AppKit editor when invoked without arguments. CLI commands run before AppKit startup. The experimental mobile app has its own bootstrap.
+
+## Todo and YouTrack integration
+
+`TodoDocumentController` is the shared AppKit document controller. It opens the most recently modified list in the current account’s `TodoListMarkdownStore` at startup unless macOS is opening a file. The store still creates and indexes UUID-named Markdown files. Finder and File → Open can also open external Markdown files.
+
+Each `TodoDocument` owns its Markdown and undo history. Its `TodoWindowController` displays the list name in the toolbar and native window tab. AppKit reuses an open document for the same URL, coordinates in-place saves, and handles close and quit. The list menu enumerates all connected account stores and the local store. The document URL identifies its default account preference independently of storage and the active CLI account.
+
+`TodoTextView` is an editable `NSTextView`. Its string is the Markdown source, including the task markers. Native checkbox controls sit over the markers and edit the underlying text through the standard undo system. `TodoAccounts` uses the issue ID pattern from `RegexTodoIssueIDParser` to resolve bare IDs, qualified references and YouTrack URLs. Each match carries its UTF-16 range, link destination and a `TodoIssueReference` keyed by account UUID and issue ID. Unknown aliases and unmatched URLs never fall back to the default. Account aliases persist in UserDefaults, including reservations for previously assigned names.
+
+When a list opens or the set of referenced IDs changes, the editor debounces lookups and cancels obsolete requests. `TodoIssueLookup` reads the corresponding account’s SQLite cache and refreshes each distinct reference with that account’s credentials without starting a full sync. TextKit positions `TodoIssuePreview` views beside the task or reserves space underneath for longer previews and multiple IDs. Preview updates only affect layout, so they leave the text, selection, undo stack, and autosave state alone.
+
+`TodoSmartArea` displays a read-only, paginated YouTrack search beneath the editor. UserDefaults stores the source and disclosure state for each list, with a separate submitted query for each source account. Selecting another account cancels the previous search and clears the results before restoring its query. The panel refreshes every minute while expanded, preserves selections by issue ID, and retains the last successful results on a transient error. Changing the query or list, collapsing the panel, and closing the window cancel outstanding requests.
+
+Copying selected rows supplies plain IDs and a YouTrek pasteboard type. With multiple accounts the YouTrek type includes the source alias on every ID. The editor uses it to paste a checklist in one undoable edit. Only the pasted text becomes part of the document.
+
+The engine also supports issue status lookups and staged YouTrack changes through `AppContainer`. Those operations are separate from editing the local checklist.
+
+## Historical desktop design
+
+The following design notes predate the todo editor. They describe the original proposal and include technologies that were never adopted.
 
 ---
 

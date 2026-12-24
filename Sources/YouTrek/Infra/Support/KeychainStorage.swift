@@ -471,6 +471,7 @@ enum KeychainAccessGroupResolver {
         #endif
     }
 
+    #if os(macOS)
     private static func entitlementString(for key: String) -> String? {
         let start = ProcessInfo.processInfo.systemUptime
         guard let task = SecTaskCreateFromSelf(nil),
@@ -482,6 +483,7 @@ enum KeychainAccessGroupResolver {
         logTiming("entitlement \(key) loaded", start: start)
         return value as? String
     }
+    #endif
 
     private static func logTiming(_ message: String, start: TimeInterval) {
 #if DEBUG

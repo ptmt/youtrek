@@ -1,5 +1,3 @@
-import AppKit
-import SwiftUI
 import XCTest
 @testable import YouTrek
 
@@ -54,14 +52,6 @@ final class YouTrekTests: XCTestCase {
     }
 
     @MainActor
-    func testRootSplitViewControllerUsesFullHeightLayoutForMainAndInspector() {
-        let controller = RootSplitViewController()
-        XCTAssertGreaterThanOrEqual(controller.splitViewItems.count, 3)
-        XCTAssertTrue(controller.splitViewItems[1].allowsFullHeightLayout)
-        XCTAssertTrue(controller.splitViewItems[2].allowsFullHeightLayout)
-    }
-
-    @MainActor
     func testAppStartsWithExpectedBootstrapState() async throws {
         let container = AppContainer.preview
         XCTAssertNotNil(container)
@@ -78,68 +68,6 @@ final class YouTrekTests: XCTestCase {
 
         let todoSection = try XCTUnwrap(container.appState.sidebarSections.first { $0.id == "todo" })
         XCTAssertEqual(todoSection.title, "Todo Lists")
-    }
-
-    @MainActor
-    func testSidebarCoordinatorDoesNotReapplyStaleSelectionDuringSelectionChange() {
-        final class CoordinatorBox {
-            var coordinator: AppKitSidebarPane.Coordinator?
-        }
-
-        let page = IssueQuery.Page(size: 50, offset: 0)
-        let inbox = SidebarItem.inbox(page: page)
-        let assigned = SidebarItem.assignedToMe(page: page)
-        let sections = [SidebarSection(id: "smart", title: "Smart Filters", items: [inbox, assigned])]
-
-        let containerView = SidebarOutlineContainerView(frame: .init(x: 0, y: 0, width: 280, height: 320))
-        let outlineView = containerView.outlineView
-
-        var selectedItem: SidebarItem? = inbox
-        let coordinatorBox = CoordinatorBox()
-
-        let selectionBinding = Binding<SidebarItem?>(
-            get: { selectedItem },
-            set: { newValue in
-                let staleParent = AppKitSidebarPane(
-                    sections: sections,
-                    selection: .constant(selectedItem),
-                    onDeleteSavedSearch: nil,
-                    onRefreshBoard: nil,
-                    onOpenBoardInWeb: nil,
-                    boardSyncStatus: nil,
-                    onCreateTodoList: nil,
-                    onRenameTodoList: nil,
-                    onDeleteTodoList: nil
-                )
-                coordinatorBox.coordinator?.apply(parent: staleParent, outlineView: outlineView)
-                selectedItem = newValue
-            }
-        )
-
-        let pane = AppKitSidebarPane(
-            sections: sections,
-            selection: selectionBinding,
-            onDeleteSavedSearch: nil,
-            onRefreshBoard: nil,
-            onOpenBoardInWeb: nil,
-            boardSyncStatus: nil,
-            onCreateTodoList: nil,
-            onRenameTodoList: nil,
-            onDeleteTodoList: nil
-        )
-
-        let coordinator = pane.makeCoordinator()
-        coordinatorBox.coordinator = coordinator
-        coordinator.configure(outlineView: outlineView)
-        coordinator.apply(parent: pane, outlineView: outlineView)
-
-        outlineView.selectRowIndexes(IndexSet(integer: 2), byExtendingSelection: false)
-        coordinator.outlineViewSelectionDidChange(
-            Notification(name: NSOutlineView.selectionDidChangeNotification, object: outlineView)
-        )
-
-        XCTAssertEqual(selectedItem?.id, assigned.id)
-        XCTAssertEqual(outlineView.selectedRow, 2)
     }
 
     func testTodoListSidebarItemRoundTripsDocumentID() {
@@ -199,22 +127,22 @@ final class YouTrekTests: XCTestCase {
     }
 
     @MainActor
-    func testNewIssueDialogStateFromSelectedTextReturnsBlankForEmptyInput() {
-        let state = AppContainer.newIssueDialogState(fromSelectedText: "   \n  ")
+    func testIssuePrefillFromSelectedTextReturnsBlankForEmptyInput() {
+        let state = AppContainer.issuePrefill(fromSelectedText: "   \n  ")
         XCTAssertEqual(state.title, "")
         XCTAssertEqual(state.description, "")
     }
 
     @MainActor
-    func testNewIssueDialogStateFromSelectedTextUsesSingleLineAsTitle() {
-        let state = AppContainer.newIssueDialogState(fromSelectedText: "Fix flaky sync toast")
-        XCTAssertEqual(state.title, "Fix flaky sync toast")
+    func testIssuePrefillFromSelectedTextUsesSingleLineAsTitle() {
+        let state = AppContainer.issuePrefill(fromSelectedText: "Fix flaky sync notice")
+        XCTAssertEqual(state.title, "Fix flaky sync notice")
         XCTAssertEqual(state.description, "")
     }
 
     @MainActor
-    func testNewIssueDialogStateFromSelectedTextUsesFirstLineAsTitleAndFullDescription() {
-        let state = AppContainer.newIssueDialogState(
+    func testIssuePrefillFromSelectedTextUsesFirstLineAsTitleAndFullDescription() {
+        let state = AppContainer.issuePrefill(
             fromSelectedText: "Sync failure in background\n1. Open app\n2. Wait for sync"
         )
         XCTAssertEqual(state.title, "Sync failure in background")
@@ -222,16 +150,16 @@ final class YouTrekTests: XCTestCase {
     }
 
     @MainActor
-    func testNewIssueDialogStateFromSelectedTextTruncatesLongTitleAndPreservesDescription() {
+    func testIssuePrefillFromSelectedTextTruncatesLongTitleAndPreservesDescription() {
         let longSelection = String(repeating: "A", count: 130)
-        let state = AppContainer.newIssueDialogState(fromSelectedText: longSelection)
+        let state = AppContainer.issuePrefill(fromSelectedText: longSelection)
         XCTAssertEqual(state.title, String(repeating: "A", count: 120) + "...")
         XCTAssertEqual(state.description, longSelection)
     }
 
     @MainActor
-    func testNewIssueDialogStateFromSelectedTextCanBeMarkedAsQueued() {
-        let state = AppContainer.newIssueDialogState(
+    func testIssuePrefillFromSelectedTextCanBeMarkedAsQueued() {
+        let state = AppContainer.issuePrefill(
             fromSelectedText: "Queue this issue",
             queueAsUncommitted: true
         )
@@ -240,7 +168,7 @@ final class YouTrekTests: XCTestCase {
     }
 
     @MainActor
-    func testShowToastCanCarryCreatedIssueTarget() {
+    func testOperationNoticeCanCarryCreatedIssueTarget() {
         let state = AppState()
         let issue = IssueSummary(
             readableID: "YT-42",
@@ -248,34 +176,31 @@ final class YouTrekTests: XCTestCase {
             projectName: "YouTrek"
         )
 
-        state.showToast("Issue YT-42 created", issueToOpen: issue)
+        state.publishNotice("Issue YT-42 created", issueToOpen: issue)
 
-        XCTAssertEqual(state.activeToast?.message, "Issue YT-42 created")
-        XCTAssertEqual(state.activeToast?.issueToOpen, issue)
-        XCTAssertEqual(state.activeToast?.isInteractive, true)
+        XCTAssertEqual(state.latestNotice?.message, "Issue YT-42 created")
+        XCTAssertEqual(state.latestNotice?.issueToOpen, issue)
     }
 
     @MainActor
-    func testActivateToastOpensIssueInInspector() {
+    func testSelectingNoticeLoadsItsIssue() {
         let container = AppContainer.preview
         let issue = IssueSummary(
             readableID: "YT-77",
-            title: "Open created issue from toast",
+            title: "Open created issue from notice",
             projectName: "YouTrek"
         )
-        let toast = ToastNotice(message: "Issue YT-77 created", issueToOpen: issue)
+        let notice = OperationNotice(message: "Issue YT-77 created", issueToOpen: issue)
 
-        container.appState.setInspectorVisible(false)
         container.appState.selectedIssue = nil
         container.appState.selectedIssueIDs = []
-        container.appState.activeToast = toast
+        container.appState.latestNotice = notice
 
-        container.activateToast(toast)
+        container.selectNoticeIssue(notice)
 
-        XCTAssertNil(container.appState.activeToast)
+        XCTAssertNil(container.appState.latestNotice)
         XCTAssertEqual(container.appState.selectedIssue, issue)
         XCTAssertEqual(container.appState.selectedIssueIDs, [issue.id])
-        XCTAssertTrue(container.appState.isInspectorVisible)
     }
 
     func testMarkdownImageParserSplitsTextAndImageFragments() {
@@ -423,41 +348,25 @@ final class YouTrekTests: XCTestCase {
     }
 
     @MainActor
-    func testSyncCompleteIndicatorAppearsAfterIdleDelay() async throws {
-        let state = AppState(
-            syncCompleteRevealDelay: .milliseconds(80),
-            syncCompleteVisibleDuration: .seconds(1)
-        )
-
+    func testSyncActivityTracksQueueState() {
+        let state = AppState()
         state.updateSyncActivity(isSyncing: true, label: "Sync issues")
+        XCTAssertTrue(state.isSyncing)
+        XCTAssertEqual(state.syncStatusMessage, "Sync issues")
+
+        state.updateSyncActivity(isSyncing: true, label: "Sync saved searches")
+        XCTAssertEqual(state.syncStatusMessage, "Sync saved searches")
+
         state.updateSyncActivity(isSyncing: false, label: nil)
-
-        XCTAssertFalse(state.showSyncComplete)
-        try await Task.sleep(nanoseconds: 40_000_000)
-        XCTAssertFalse(state.showSyncComplete)
-
-        try await Task.sleep(nanoseconds: 70_000_000)
-        XCTAssertTrue(state.showSyncComplete)
+        XCTAssertFalse(state.isSyncing)
+        XCTAssertNil(state.syncStatusMessage)
     }
 
     @MainActor
-    func testSyncCompleteIndicatorOnlyShowsForFinalSubsync() async throws {
-        let state = AppState(
-            syncCompleteRevealDelay: .milliseconds(100),
-            syncCompleteVisibleDuration: .seconds(1)
-        )
-
-        state.updateSyncActivity(isSyncing: true, label: "Sync issues")
-        state.updateSyncActivity(isSyncing: false, label: nil)
-
-        try await Task.sleep(nanoseconds: 50_000_000)
-        state.updateSyncActivity(isSyncing: true, label: "Sync saved searches")
-        try await Task.sleep(nanoseconds: 90_000_000)
-        XCTAssertFalse(state.showSyncComplete)
-
-        state.updateSyncActivity(isSyncing: false, label: nil)
-        try await Task.sleep(nanoseconds: 130_000_000)
-        XCTAssertTrue(state.showSyncComplete)
+    func testIssuePrefillNormalizesPastedLineEndings() {
+        let prefill = AppContainer.issuePrefill(fromSelectedText: "  YT-12 investigate\r\nCheck logs\rReproduce  ")
+        XCTAssertEqual(prefill.title, "YT-12 investigate")
+        XCTAssertEqual(prefill.description, "YT-12 investigate\nCheck logs\nReproduce")
     }
 
     @MainActor
@@ -505,7 +414,6 @@ final class YouTrekTests: XCTestCase {
             id: "saved:inbox-alias",
             kind: .savedSearch,
             title: "inbox",
-            iconName: "tray",
             query: IssueQuery(
                 rawQuery: nil,
                 search: "",
@@ -574,76 +482,6 @@ final class YouTrekTests: XCTestCase {
             ),
             createdAt: Date(timeIntervalSince1970: 10),
             updatedAt: updatedAt
-        )
-    }
-}
-
-final class IssueListReloadPlannerTests: XCTestCase {
-    func testFirstRenderRequiresFullReload() {
-        let next = makeSnapshot(titles: ["A", "B"], unread: [true, false])
-
-        XCTAssertEqual(IssueListReloadPlanner.action(previous: nil, next: next), .full)
-    }
-
-    func testUnchangedSnapshotSkipsReload() {
-        let previous = makeSnapshot(titles: ["A", "B"], unread: [true, false])
-        let next = makeSnapshot(titles: ["A", "B"], unread: [true, false])
-
-        XCTAssertEqual(IssueListReloadPlanner.action(previous: previous, next: next), .none)
-    }
-
-    func testIssueContentChangeReloadsOnlyChangedRows() {
-        let previous = makeSnapshot(titles: ["A", "B"], unread: [false, false])
-        let next = makeSnapshot(titles: ["A", "C"], unread: [false, false])
-
-        XCTAssertEqual(
-            IssueListReloadPlanner.action(previous: previous, next: next),
-            .rows(IndexSet([1]))
-        )
-    }
-
-    func testRowCountChangeRequiresFullReload() {
-        let previous = makeSnapshot(titles: ["A", "B"], unread: [false, false])
-        let next = makeSnapshot(titles: ["A", "B", "C"], unread: [false, false, false])
-
-        XCTAssertEqual(IssueListReloadPlanner.action(previous: previous, next: next), .full)
-    }
-
-    func testColumnConfigurationChangeRequiresFullReload() {
-        let previous = makeSnapshot(titles: ["A"], unread: [false], showAssigneeColumn: false)
-        let next = makeSnapshot(titles: ["A"], unread: [false], showAssigneeColumn: true)
-
-        XCTAssertEqual(IssueListReloadPlanner.action(previous: previous, next: next), .full)
-    }
-
-    func testUnreadFlagChangeReloadsOnlyChangedRows() {
-        let previous = makeSnapshot(titles: ["A", "B", "C"], unread: [true, true, false])
-        let next = makeSnapshot(titles: ["A", "B", "C"], unread: [false, true, true])
-
-        XCTAssertEqual(
-            IssueListReloadPlanner.action(previous: previous, next: next),
-            .rows(IndexSet([0, 2]))
-        )
-    }
-
-    private func makeSnapshot(
-        titles: [String],
-        unread: [Bool],
-        showAssigneeColumn: Bool = false
-    ) -> IssueListRenderSnapshot {
-        let issues = titles.enumerated().map { index, title in
-            IssueSummary(
-                id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index))!,
-                readableID: "YT-\(index)",
-                title: title,
-                projectName: "YouTrek",
-                updatedAt: Date(timeIntervalSince1970: 100)
-            )
-        }
-        return IssueListRenderSnapshot(
-            issues: issues,
-            unreadFlags: unread,
-            showAssigneeColumn: showAssigneeColumn
         )
     }
 }
