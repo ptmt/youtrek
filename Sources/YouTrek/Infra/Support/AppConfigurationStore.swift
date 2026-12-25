@@ -956,3 +956,41 @@ enum AppDebugSettings {
         try await Task.sleep(nanoseconds: nanoseconds)
     }
 }
+
+extension AppConfigurationStore {
+    func connectAccount(url: URL, token: String, activate: Bool) async throws -> StoredAccount {
+        let apiURL = StoredAccount.apiEndpoint(for: url)
+        let profile = try await YouTrackTokenValidationUser.validate(baseURL: apiURL, token: token)
+        guard let id = profile.id, !id.isEmpty else { throw YouTrackAPIError.invalidResponse }
+        return try saveVerifiedToken(token, baseURL: apiURL, userID: id, login: profile.login,
+                                     displayName: profile.displayName, activate: activate)
+    }
+}
+
+struct YouTrackTokenValidationUser: Decodable, Sendable {
+    static func validate(baseURL: URL, token: String, monitor: NetworkRequestMonitor? = nil) async throws -> Self {
+        let apiBaseURL = StoredAccount.apiEndpoint(for: baseURL)
+        let tokenProvider = YouTrackAPITokenProvider.constant(token)
+        let configuration = YouTrackAPIConfiguration(baseURL: apiBaseURL, tokenProvider: tokenProvider)
+        let client = YouTrackAPIClient(configuration: configuration, session: .shared, monitor: monitor)
+        let queryItems = [URLQueryItem(name: "fields", value: "id,login,name,fullName")]
+        if AppDebugSettings.verboseRequestLogging {
+            LoggingService.networking.debug("Token validation: requesting users/me at \(apiBaseURL.absoluteString, privacy: .public).")
+        }
+        let data = try await client.get(path: "users/me", queryItems: queryItems)
+        let user = try JSONDecoder().decode(YouTrackTokenValidationUser.self, from: data)
+        if AppDebugSettings.verboseRequestLogging {
+            LoggingService.networking.debug("Token validation: success for user \(user.displayName ?? "unknown", privacy: .public).")
+        }
+        return user
+    }
+
+    let id: String?
+    let login: String?
+    let name: String?
+    let fullName: String?
+
+    var displayName: String? {
+        fullName ?? name ?? login
+    }
+}

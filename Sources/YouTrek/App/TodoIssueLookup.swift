@@ -35,7 +35,7 @@ struct TodoIssueLookup: Sendable {
     }
 
     @MainActor
-    private static func apiConfiguration(for account: StoredAccount, configuration: AppConfigurationStore) -> YouTrackAPIConfiguration? {
+    static func apiConfiguration(for account: StoredAccount, configuration: AppConfigurationStore) -> YouTrackAPIConfiguration? {
         guard let url = account.apiBaseURL.map(StoredAccount.apiEndpoint(for:)) else { return nil }
         let provider: YouTrackAPITokenProvider
         switch account.authMethod {

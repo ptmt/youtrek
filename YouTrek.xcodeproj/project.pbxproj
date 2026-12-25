@@ -113,6 +113,20 @@
 		1B2244936EC64FF890AA85FC /* IssueAIAssistViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C3513D61121499EB174E538 /* IssueAIAssistViewModel.swift */; };
 		C22CA2EE0FDE44AAAB66B104 /* TodoListMarkdownStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E1E24A52EB1471892A3EB51 /* TodoListMarkdownStore.swift */; };
 		427C75FB68234F05A22EB0CA /* TodoListDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 983A95587E764C1DA97BC2AB /* TodoListDocument.swift */; };
+		3DFF9D5EF00C4D69AEA66500 /* TodoTextEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2B011E733946C0B74CDB83 /* TodoTextEditing.swift */; };
+		49A950CFBC374F938684F0BE /* TodoTextEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2B011E733946C0B74CDB83 /* TodoTextEditing.swift */; };
+		783CD75F432F4F4BB7BE9789 /* TodoListDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 983A95587E764C1DA97BC2AB /* TodoListDocument.swift */; };
+		12C2E812C3024009900F8303 /* TodoListMarkdownStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E1E24A52EB1471892A3EB51 /* TodoListMarkdownStore.swift */; };
+		DCA24BD4E31F495C9D5972D0 /* TodoChecklistParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 408D4303547C4927B7B39CC9 /* TodoChecklistParsing.swift */; };
+		F03A60189DEF469A93C389EE /* TodoIssueIDParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB27A62160674AF58AB8D782 /* TodoIssueIDParser.swift */; };
+		4FB514CD39DF4C179C707714 /* TodoAccounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9040DB4A35554E098A66FCF0 /* TodoAccounts.swift */; };
+		34BDCC0ECD7D49D1991D16E6 /* TodoIssueLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE991B32CEC49C1984539D6 /* TodoIssueLookup.swift */; };
+		B57B2D2DFC9F41BEA18FFF26 /* MobileTodoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E934285710EA48DDBAFE2701 /* MobileTodoLibrary.swift */; };
+		ADA6AFACA7C54158A9616586 /* MobileTodoEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAC20D1C07C4439AB4F5ACF /* MobileTodoEditor.swift */; };
+		FFB5736219C74A9683126BB0 /* MobileSmartAreas.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB0DD98C90324A7BA616450A /* MobileSmartAreas.swift */; };
+		5CF89F20C43F4BD7AE44C4B7 /* MobileIssueSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89767B803F3E4FFF988BE566 /* MobileIssueSheet.swift */; };
+		85943E9000B44A2A96E7878D /* MobileTodoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E9D351A9771418E98126AE0 /* MobileTodoTests.swift */; };
+		5784E1393DF74AB39E9DAB9B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = DF30C33B5496448C87D31337 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -122,6 +136,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 333627F18207691738BF0870;
 			remoteInfo = YouTrek;
+		};
+		7A61CF9D494247EDB6883E34 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1AE90E09C6EAB01B2E4E12BC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C52FEEF8E5B5C52E53C1639D;
+			remoteInfo = YouTrekMobile;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -207,6 +228,14 @@
 		7C3513D61121499EB174E538 /* IssueAIAssistViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueAIAssistViewModel.swift; sourceTree = "<group>"; };
 		6E1E24A52EB1471892A3EB51 /* TodoListMarkdownStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoListMarkdownStore.swift; sourceTree = "<group>"; };
 		983A95587E764C1DA97BC2AB /* TodoListDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoListDocument.swift; sourceTree = "<group>"; };
+		1F2B011E733946C0B74CDB83 /* TodoTextEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoTextEditing.swift; sourceTree = "<group>"; };
+		E934285710EA48DDBAFE2701 /* MobileTodoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileTodoLibrary.swift; sourceTree = "<group>"; };
+		1FAC20D1C07C4439AB4F5ACF /* MobileTodoEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileTodoEditor.swift; sourceTree = "<group>"; };
+		EB0DD98C90324A7BA616450A /* MobileSmartAreas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileSmartAreas.swift; sourceTree = "<group>"; };
+		89767B803F3E4FFF988BE566 /* MobileIssueSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileIssueSheet.swift; sourceTree = "<group>"; };
+		5E9D351A9771418E98126AE0 /* MobileTodoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileTodoTests.swift; sourceTree = "<group>"; };
+		841D23300A5B41668BF3AEF7 /* YouTrekMobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YouTrekMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF30C33B5496448C87D31337 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -237,6 +266,10 @@
 			children = (
 				0320DC32451D113DE40CC6ED /* YouTrekMobileApp.swift */,
 				F6CF48AB03BE902B7518C446 /* YouTrekMobileBootstrap.swift */,
+				E934285710EA48DDBAFE2701 /* MobileTodoLibrary.swift */,
+				1FAC20D1C07C4439AB4F5ACF /* MobileTodoEditor.swift */,
+				EB0DD98C90324A7BA616450A /* MobileSmartAreas.swift */,
+				89767B803F3E4FFF988BE566 /* MobileIssueSheet.swift */,
 				514CB17B6579A110024B5E48 /* YouTrekMobileRootView.swift */,
 			);
 			name = App;
@@ -287,6 +320,7 @@
 			isa = PBXGroup;
 			children = (
 				B442E27086830234EEC05CF8 /* Info.plist */,
+				DF30C33B5496448C87D31337 /* PrivacyInfo.xcprivacy */,
 				2477BA839EEA2330B12D4BC6 /* App */,
 				DC1DE75EC3C2A956735D746D /* Assets.xcassets */,
 			);
@@ -402,6 +436,7 @@
 				FB27A62160674AF58AB8D782 /* TodoIssueIDParser.swift */,
 				0C31721A6EE9426BACCAE11D /* TodoInlineMarkdownParser.swift */,
 				4E1E46F7C4BD4B5E8068A8C6 /* TodoChecklistMarkdownRenderer.swift */,
+				1F2B011E733946C0B74CDB83 /* TodoTextEditing.swift */,
 				408D4303547C4927B7B39CC9 /* TodoChecklistParsing.swift */,
 			);
 			path = Todo;
@@ -461,6 +496,7 @@
 				B19ECD87B561BBF7954653FA /* YouTrek.app */,
 				246CBF4F7505546908106B4E /* YouTrekTests.xctest */,
 				5B1C2F282B4D8595FFBEBFCA /* YouTrekMobile.app */,
+				841D23300A5B41668BF3AEF7 /* YouTrekMobileTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -517,6 +553,7 @@
 			isa = PBXGroup;
 			children = (
 				397D9624F95BF4A9662E2D8D /* YouTrekTests */,
+				8291E325061448CE89B0BEAA /* YouTrekMobileTests */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -535,6 +572,14 @@
 				07990336DD3A4EDF8E9701C2 /* TodoSmartArea.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		8291E325061448CE89B0BEAA /* YouTrekMobileTests */ = {
+			isa = PBXGroup;
+			children = (
+				5E9D351A9771418E98126AE0 /* MobileTodoTests.swift */,
+			);
+			path = YouTrekMobileTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -598,6 +643,20 @@
 			productReference = 5B1C2F282B4D8595FFBEBFCA /* YouTrekMobile.app */;
 			productType = "com.apple.product-type.application";
 		};
+		F2D90645CA844E9796CB1545 /* YouTrekMobileTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2C313E3B1BC7491B9F44CCB5 /* Build configuration list for PBXNativeTarget "YouTrekMobileTests" */;
+			buildPhases = (
+				658016845984407FA5B46D5C /* Sources */,
+			);
+			dependencies = (
+				E7032B02662F4996A2DD40A4 /* PBXTargetDependency */,
+			);
+			name = YouTrekMobileTests;
+			productName = YouTrekMobileTests;
+			productReference = 841D23300A5B41668BF3AEF7 /* YouTrekMobileTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -639,6 +698,7 @@
 				333627F18207691738BF0870 /* YouTrek */,
 				BA5274D42815CBD943A8D8C1 /* YouTrekTests */,
 				C52FEEF8E5B5C52E53C1639D /* YouTrekMobile */,
+				F2D90645CA844E9796CB1545 /* YouTrekMobileTests */,
 			);
 		};
 /* End PBXProject section */
@@ -657,6 +717,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				18B2AC942F15982527D2BF93 /* Assets.xcassets in Resources */,
+				5784E1393DF74AB39E9DAB9B /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -697,6 +758,17 @@
 				8175BA735A4F9002FF7576CC /* StoredAccount.swift in Sources */,
 				218F42790239D94BEFFAEFE3 /* YouTrekMobileApp.swift in Sources */,
 				26A91E73FBCDC64349FD4003 /* YouTrekMobileBootstrap.swift in Sources */,
+				3DFF9D5EF00C4D69AEA66500 /* TodoTextEditing.swift in Sources */,
+				783CD75F432F4F4BB7BE9789 /* TodoListDocument.swift in Sources */,
+				12C2E812C3024009900F8303 /* TodoListMarkdownStore.swift in Sources */,
+				DCA24BD4E31F495C9D5972D0 /* TodoChecklistParsing.swift in Sources */,
+				F03A60189DEF469A93C389EE /* TodoIssueIDParser.swift in Sources */,
+				4FB514CD39DF4C179C707714 /* TodoAccounts.swift in Sources */,
+				34BDCC0ECD7D49D1991D16E6 /* TodoIssueLookup.swift in Sources */,
+				B57B2D2DFC9F41BEA18FFF26 /* MobileTodoLibrary.swift in Sources */,
+				ADA6AFACA7C54158A9616586 /* MobileTodoEditor.swift in Sources */,
+				FFB5736219C74A9683126BB0 /* MobileSmartAreas.swift in Sources */,
+				5CF89F20C43F4BD7AE44C4B7 /* MobileIssueSheet.swift in Sources */,
 				253CAD51F1A0C91BD2A46CDA /* YouTrekMobileRootView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -761,6 +833,7 @@
 				553B1161EE25492CBD4E5960 /* TodoIssueIDParser.swift in Sources */,
 				C4B1BC2E20F44F49838A214A /* TodoInlineMarkdownParser.swift in Sources */,
 				7AE22AB917B4430D9243B77F /* TodoChecklistMarkdownRenderer.swift in Sources */,
+				49A950CFBC374F938684F0BE /* TodoTextEditing.swift in Sources */,
 				9DB8D80B206C40708C943193 /* TodoChecklistParsing.swift in Sources */,
 				A1B2C3D4E5F60718293A4B6D /* TodoListEditorViewModel.swift in Sources */,
 				427C75FB68234F05A22EB0CA /* TodoListDocument.swift in Sources */,
@@ -783,6 +856,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		658016845984407FA5B46D5C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				85943E9000B44A2A96E7878D /* MobileTodoTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -790,6 +871,11 @@
 			isa = PBXTargetDependency;
 			target = 333627F18207691738BF0870 /* YouTrek */;
 			targetProxy = 37AF0AA2ED17CDC08401AABA /* PBXContainerItemProxy */;
+		};
+		E7032B02662F4996A2DD40A4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C52FEEF8E5B5C52E53C1639D /* YouTrekMobile */;
+			targetProxy = 7A61CF9D494247EDB6883E34 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -926,7 +1012,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 49PJNAT2WC;
 				GENERATE_INFOPLIST_FILE = NO;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = Sources/YouTrekMobile/Info.plist;
+				MARKETING_VERSION = 1.0;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1051,7 +1139,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 49PJNAT2WC;
 				GENERATE_INFOPLIST_FILE = NO;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = Sources/YouTrekMobile/Info.plist;
+				MARKETING_VERSION = 1.0;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1112,6 +1202,38 @@
 			};
 			name = Release;
 		};
+		75F953C465714F3E97C81954 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.potomushto.youtrek.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YouTrekMobile.app/YouTrekMobile";
+			};
+			name = Debug;
+		};
+		4D065574EAF840B99891A997 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.potomushto.youtrek.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YouTrekMobile.app/YouTrekMobile";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1147,6 +1269,15 @@
 			buildConfigurations = (
 				CC504D95C8249042A8203347 /* Release */,
 				8111A8E41B36FA70294D9CD2 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2C313E3B1BC7491B9F44CCB5 /* Build configuration list for PBXNativeTarget "YouTrekMobileTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				75F953C465714F3E97C81954 /* Debug */,
+				4D065574EAF840B99891A997 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

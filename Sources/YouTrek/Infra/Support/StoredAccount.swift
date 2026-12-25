@@ -96,6 +96,19 @@ struct StoredAccount: Identifiable, Codable, Equatable {
 }
 
 extension StoredAccount {
+    static func issueWebURL(readableID: String, baseURL: URL?) -> URL? {
+        let trimmedID = readableID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedID.isEmpty, var uiBase = baseURL,
+              let scheme = uiBase.scheme?.lowercased(), ["https", "http"].contains(scheme),
+              uiBase.host != nil else { return nil }
+        if uiBase.lastPathComponent.lowercased() == "api" {
+            uiBase.deleteLastPathComponent()
+        }
+        uiBase.appendPathComponent("issue")
+        uiBase.appendPathComponent(trimmedID)
+        return uiBase
+    }
+
     static func apiEndpoint(for url: URL) -> URL {
         url.lastPathComponent.lowercased() == "api" ? url : url.appendingPathComponent("api")
     }

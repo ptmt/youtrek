@@ -1,6 +1,6 @@
 # YouTrek engine
 
-The macOS entry point launches an AppKit editor when invoked without arguments. CLI commands run before AppKit startup. The experimental mobile app has its own bootstrap.
+The macOS entry point launches an AppKit editor when invoked without arguments. CLI commands run before AppKit startup. The iOS app opens a SwiftUI workspace containing a UIKit text editor. Both apps use the same Markdown store, task editing rules, account routing and YouTrack lookups.
 
 ## Todo and YouTrack integration
 
@@ -19,6 +19,12 @@ When a list opens or the set of referenced IDs changes, the editor debounces loo
 Copying selected rows supplies plain IDs and a YouTrek pasteboard type. With multiple accounts the YouTrek type includes the source alias on every ID. The editor uses it to paste a checklist in one undoable edit. Only the pasted text becomes part of the document.
 
 The engine also supports issue status lookups and staged YouTrack changes through `AppContainer`. Those operations are separate from editing the local checklist.
+
+## iOS workspace
+
+`MobileTodoLibrary` indexes the same UUID-named files as the earlier mobile app, including the local store. It opens the most recently modified managed list across stores. `MobileTodoDocument` uses UIDocument for both managed files and security-scoped Markdown files opened from Files. Switching lists closes the previous document and resets the editor’s undo stack.
+
+`MobileTodoTextView` and the AppKit editor share `TodoTextEditing` for Return, marker deletion, pasting issue IDs and selecting issue summaries. TextKit lays out buttons over checkbox markers and reserves space for previews below the corresponding paragraphs. `MobileSmartAreas` persists per-list queries and account selections separately from Markdown. The mobile bootstrap loads Issues and Boards on demand.
 
 ## Historical desktop design
 

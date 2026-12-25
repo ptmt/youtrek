@@ -120,13 +120,13 @@ final class TodoTextView: NSTextView, @MainActor NSLayoutManagerDelegate {
         let advance = (" " as NSString).size(withAttributes: [.font: markerFont]).width
         for marker in markers {
             if marker.isChecked {
-                let content = contentRange(marker)
+                let content = marker.contentRange
                 storage.addAttributes([.foregroundColor: NSColor.secondaryLabelColor,
                                        .strikethroughStyle: NSUnderlineStyle.single.rawValue], range: content)
             }
             if marker.hasExplicitCheckbox {
                 // Fit the hidden marker and its separator into a fixed column without editing the Markdown.
-                var range = checkboxRange(marker)
+                var range = marker.checkboxRange(in: string as NSString)
                 while NSMaxRange(range) < text.length, text.character(at: NSMaxRange(range)) == 32 {
                     range.length += 1
                 }
@@ -251,22 +251,8 @@ final class TodoTextView: NSTextView, @MainActor NSLayoutManagerDelegate {
         return true
     }
 
-    private func contentRange(_ marker: TodoChecklistMarkerMatch) -> NSRange {
-        let start = NSMaxRange(marker.markerRange)
-        return NSRange(location: start, length: NSMaxRange(marker.lineRange) - start)
-    }
-
-    private func taskText(_ marker: TodoChecklistMarkerMatch) -> String {
-        textStorage?.mutableString.substring(with: contentRange(marker))
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
-
-    private func checkboxRange(_ marker: TodoChecklistMarkerMatch) -> NSRange {
-        let start = marker.stateRange.location - 1
-        if start >= 2, textStorage?.mutableString.substring(with: NSRange(location: start - 2, length: 2)) == "- " {
-            return NSRange(location: start - 2, length: 5)
-        }
-        return NSRange(location: start, length: 3)
+    private var editing: TodoTextEditing {
+        TodoTextEditing(text: string as NSString, markers: markers, selection: selectedRange())
     }
 
     private func updateButtons() {
@@ -274,7 +260,7 @@ final class TodoTextView: NSTextView, @MainActor NSLayoutManagerDelegate {
         var tasks = 0
         var completed = 0
         for (index, marker) in markers.enumerated() {
-            let label = taskText(marker)
+            let label = marker.taskText(in: string as NSString)
             if !label.isEmpty {
                 tasks += 1
                 if marker.isChecked { completed += 1 }
@@ -314,7 +300,7 @@ final class TodoTextView: NSTextView, @MainActor NSLayoutManagerDelegate {
             guard markers.indices.contains(button.tag) else { continue }
             let marker = markers[button.tag]
             guard marker.hasExplicitCheckbox, NSMaxRange(marker.markerRange) <= textStorage.length else { continue }
-            let range = checkboxRange(marker)
+            let range = marker.checkboxRange(in: string as NSString)
             let glyphs = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
             let rect = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer)
             let line = layoutManager.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
@@ -339,11 +325,10 @@ final class TodoTextView: NSTextView, @MainActor NSLayoutManagerDelegate {
         guard isEditable, !hasMarkedText() else { return }
         breakUndoCoalescing()
         let selection = selectedRange()
-        let editRange = marker.hasExplicitCheckbox
-            ? marker.stateRange : NSRange(location: NSMaxRange(marker.markerRange), length: 0)
-        let replacement = marker.hasExplicitCheckbox ? (marker.isChecked ? " " : "x") : "[x] "
-        insertText(replacement, replacementRange: editRange)
-        let delta = replacement.utf16.count - editRange.length
+        let edit = marker.toggleEdit
+        let editRange = edit.range
+        insertText(edit.replacement, replacementRange: editRange)
+        let delta = edit.replacement.utf16.count - editRange.length
         let start = selection.location + (selection.location >= editRange.location ? delta : 0)
         let end = NSMaxRange(selection) + (NSMaxRange(selection) >= editRange.location ? delta : 0)
         setSelectedRange(NSRange(location: start, length: end - start))
@@ -376,19 +361,7 @@ final class TodoTextView: NSTextView, @MainActor NSLayoutManagerDelegate {
     // Keep checkbox syntax, whitespace and line endings outside the replacement.
     private var issueSelection: (range: NSRange, title: String)? {
         guard isEditable, !hasMarkedText(), selectedRanges.count == 1, selectedRange().length > 0 else { return nil }
-        let text = string as NSString
-        let selection = selectedRange()
-        let trimmed = text.substring(with: selection).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.rangeOfCharacter(from: .newlines) == nil else { return nil }
-        var range = text.range(of: trimmed, options: .literal, range: selection)
-        if let marker = markers.first(where: { NSLocationInRange(range.location, $0.markerRange) }) {
-            range = NSIntersectionRange(range, contentRange(marker))
-            guard range.length > 0 else { return nil }
-        }
-        let title = text.substring(with: range).trimmingCharacters(in: .whitespaces)
-        guard !title.isEmpty else { return nil }
-        range = text.range(of: title, options: .literal, range: range)
-        guard range.location != NSNotFound else { return nil }
+        guard let (range, title) = editing.issueSelection else { return nil }
         var containsLink = false
         textStorage?.enumerateAttribute(.link, in: range) { link, _, stop in
             if link != nil { containsLink = true; stop.pointee = true }
@@ -465,61 +438,28 @@ final class TodoTextView: NSTextView, @MainActor NSLayoutManagerDelegate {
               let value = pasteboard.string(forType: type), !value.isEmpty else {
             return super.readSelection(from: pasteboard, type: type)
         }
-        let selection = selectedRange()
-        let text = string as NSString
-        let line = text.lineRange(for: selection)
-        let before = text.substring(with: NSRange(location: line.location, length: selection.location - line.location))
-        let after = text.substring(with: NSRange(location: NSMaxRange(selection), length: NSMaxRange(line) - NSMaxRange(selection)))
-        let indent = before.prefix { $0 == " " || $0 == "\t" }
-        let emptyLine = before == indent && after.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let prefix = emptyLine ? "- [ ] " : ""
-        let tasks = value.components(separatedBy: "\n").joined(separator: "\n\(indent)- [ ] ")
-        insertText(prefix + tasks, replacementRange: selection)
+        let edit = editing.pasteIssues(value)
+        insertText(edit.replacement, replacementRange: edit.range)
         return true
     }
 
     override func deleteBackward(_ sender: Any?) {
-        let selection = selectedRange()
-        if selection.length == 0, !hasMarkedText(),
-           let marker = markers.first(where: { marker in
-               guard marker.hasExplicitCheckbox else { return false }
-               let end = NSMaxRange(marker.markerRange)
-               return selection.location == end || (selection.location == end + 1
-                   && (string as NSString).character(at: end) == 32)
-           }) {
-            let start = checkboxRange(marker).location
-            insertText("", replacementRange: NSRange(location: start, length: selection.location - start))
+        guard !hasMarkedText(), let edit = editing.deleteMarker else {
+            super.deleteBackward(sender)
             return
         }
-        super.deleteBackward(sender)
+        insertText(edit.replacement, replacementRange: edit.range)
     }
 
     override func insertNewline(_ sender: Any?) {
-        let selection = selectedRange()
-        let line = (string as NSString).lineRange(for: selection)
-        if selection.length == 0, line.location == 0, string.hasPrefix("# "),
-           (string as NSString).substring(from: selection.location) == "\n\n- [ ] " {
-            setSelectedRange(NSRange(location: string.utf16.count, length: 0))
-            return
-        }
-        guard selection.length == 0, !hasMarkedText(),
-              let marker = markers.first(where: { $0.lineRange.location == line.location }),
-              selection.location >= NSMaxRange(marker.markerRange) else {
+        guard !hasMarkedText(), let edit = editing.newline else {
             super.insertNewline(sender)
             return
         }
-        let prefix = (string as NSString).substring(with: marker.markerRange)
-        guard prefix.trimmingCharacters(in: .whitespaces).hasPrefix("-") else {
-            super.insertNewline(sender)
-            return
-        }
-        if taskText(marker).isEmpty {
-            let length = (string as NSString).substring(with: line).trimmingCharacters(in: .newlines).utf16.count
-            insertText("", replacementRange: NSRange(location: line.location, length: length))
+        if edit.range.length == 0, edit.replacement.isEmpty {
+            setSelectedRange(edit.range)
         } else {
-            let indent = prefix.prefix(while: \.isWhitespace)
-            let next = marker.hasExplicitCheckbox ? "- [ ] " : "- "
-            insertText("\n\(indent)\(next)", replacementRange: selection)
+            insertText(edit.replacement, replacementRange: edit.range)
         }
     }
 }

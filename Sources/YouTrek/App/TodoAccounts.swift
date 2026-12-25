@@ -82,7 +82,7 @@ struct TodoAccounts: Sendable {
                 id = url.pathComponents[issue + 1]
                 guard RegexTodoIssueIDParser().issueIDs(in: id) == [id] else { return nil }
                 let candidates = all.filter { candidate in
-                    guard let link = AppContainer.issueWebURL(readableID: id, baseURL: candidate.baseURL) else { return false }
+                    guard let link = StoredAccount.issueWebURL(readableID: id, baseURL: candidate.baseURL) else { return false }
                     return link.scheme?.lowercased() == url.scheme?.lowercased()
                         && link.host?.lowercased() == url.host?.lowercased() && link.port == url.port
                         && link.pathComponents == Array(url.pathComponents.prefix(issue + 2))
@@ -98,7 +98,7 @@ struct TodoAccounts: Sendable {
                     account = self.account(defaultID)
                 }
             }
-            guard let account, let url = AppContainer.issueWebURL(readableID: id, baseURL: account.baseURL) else { return nil }
+            guard let account, let url = StoredAccount.issueWebURL(readableID: id, baseURL: account.baseURL) else { return nil }
             return TodoIssueMatch(reference: .init(accountID: account.id, id: id), range: range,
                                   hasAlias: match.range(at: 1).location != NSNotFound, url: url)
         }

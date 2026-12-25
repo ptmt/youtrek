@@ -37,6 +37,15 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F2D90645CA844E9796CB1545"
+               BuildableName = "YouTrekMobileTests.xctest"
+               BlueprintName = "YouTrekMobileTests"
+               ReferencedContainer = "container:YouTrek.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

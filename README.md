@@ -1,6 +1,6 @@
 # YouTrek
 
-YouTrek is a native macOS todo editor with YouTrack links and a companion CLI. The experimental iOS app remains a separate target.
+YouTrek is a native Markdown todo editor for macOS, iPhone and iPad with YouTrack links and a companion macOS CLI.
 
 ## Run
 
@@ -56,6 +56,16 @@ Click **+** in a Smart Area header to add another search below it. Each area rem
 
 Select one or more issues with Shift-click or Command-click, then press ⌘C or click **Copy IDs**. Paste into an empty task or blank line with ⌘V to create one task per issue. When multiple accounts are connected, pasted IDs include the source alias, such as `work:YT-42`. Other apps receive plain IDs, one per line. Refreshing or removing a search leaves existing tasks untouched.
 
+## iPhone and iPad
+
+Run the **YouTrekMobile** scheme in Xcode. You can start typing without an account. Tap the list name to switch lists, create one, or open a Markdown file from Files. Edit the first heading to rename the list. Changes autosave in place. Use **… → Save a Copy** to export a separate file.
+
+Tap a checkbox to complete a task, or use the keyboard toolbar to turn a note into a task. Tap **+** to append a task. Return continues the current task and exits an empty one. Hardware keyboards support ⌘Return, ⇧⌘Return and ⇧⌘I.
+
+Use **… → Add Account** to connect YouTrack. Choose **Default for This List** for bare IDs, or include an account name like `work:YT-42`. Tap a linked ID or preview to open YouTrack. Select text on one line to create an issue. The **…** menu also contains Issues, Boards and New Issue for the active account.
+
+Expand **Smart Area** below the list to run a query. Select results, then tap **Add Tasks** to append them or **Copy IDs** to paste them elsewhere. Each list remembers its own searches. The list menu switches between documents in one editor. App-managed lists are local to the device. To work on the same Markdown file across devices, open it from a shared Files location.
+
 ## CLI
 
 ```sh
@@ -75,13 +85,14 @@ See [CLI commands and authentication](docs/CLI.md) for setup, saved searches, bo
 - `Data` contains the YouTrack REST clients, authentication, SQLite caches, and the sync coordinator and queue.
 - `Infra/Support/AppContainer.swift` connects those services, including issue resolution and pending YouTrack changes from todos.
 - `App/AppMain.swift` launches the editor or dispatches to `CLI/CLIEntrypoint.swift`. `App/TodoTextView.swift` renders the editable document.
-- `Sources/YouTrekMobile` contains the experimental iOS app.
+- `Sources/YouTrekMobile` contains the SwiftUI workspace, UIKit editor and Files integration.
 
 ## Build and test
 
 ```sh
 xcodebuild -project YouTrek.xcodeproj -scheme YouTrek -destination 'platform=macOS' test
 swift test
+xcodebuild -project YouTrek.xcodeproj -scheme YouTrekMobile -destination 'platform=iOS Simulator,name=iPhone 17e' test
 ```
 
 Keep `YouTrek.xcodeproj/project.pbxproj` up to date when adding source files. The `YouTrekMobile` scheme shares a subset of the engine.

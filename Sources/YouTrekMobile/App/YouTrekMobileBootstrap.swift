@@ -1,13 +1,6 @@
 import Foundation
 import SwiftUI
 
-struct MobileTodoListDocument: Identifiable, Hashable, Sendable {
-    let id: UUID
-    let name: String
-    let fileName: String
-    let updatedAt: Date
-}
-
 @MainActor
 final class YouTrekMobileBootstrap: ObservableObject {
     private enum Constants {
@@ -21,18 +14,12 @@ final class YouTrekMobileBootstrap: ObservableObject {
         static let boardIssuePage = IssueQuery.Page(size: 50, offset: 0)
     }
 
-    struct SetupDraft: Sendable {
-        let baseURL: String
-        let token: String
-    }
-
+    @Published private(set) var accounts = TodoAccounts()
     @Published private(set) var issues: [IssueSummary] = []
     @Published private(set) var boards: [IssueBoard] = []
-    @Published private(set) var todoLists: [MobileTodoListDocument] = []
     @Published private(set) var projects: [IssueProject] = []
     @Published private(set) var storedAccount: StoredAccount?
     @Published private(set) var accountName: String?
-    @Published private(set) var authModeLabel: String?
     @Published private(set) var canSignIn: Bool = false
     @Published private(set) var isSignedIn: Bool = false
     @Published private(set) var isLoadingCache: Bool = false
@@ -42,19 +29,13 @@ final class YouTrekMobileBootstrap: ObservableObject {
     @Published private(set) var isSubmittingIssue: Bool = false
     @Published private(set) var lastRefreshAt: Date?
     @Published var errorMessage: String?
-    @Published var warningMessage: String?
-    @Published var configurationMessage: String?
 
     private let configurationStore: AppConfigurationStore
     private let networkMonitor: NetworkRequestMonitor
-    private var manualAuthRepository: ManualTokenAuthRepository
     private let oauthConfiguration: YouTrackOAuthConfiguration?
     private let oauthRepository: AppAuthRepository?
-    private var boardStore: IssueBoardLocalStore
-    private var todoStore: MobileTodoListStore
     private var configuredAccountID: UUID?
     private var projectsLoadedForAccountID: UUID?
-    private var hasBootstrapped = false
 
     init(
         configurationStore: AppConfigurationStore = AppConfigurationStore(),
@@ -62,7 +43,6 @@ final class YouTrekMobileBootstrap: ObservableObject {
     ) {
         self.configurationStore = configurationStore
         self.networkMonitor = networkMonitor ?? NetworkRequestMonitor()
-        self.manualAuthRepository = ManualTokenAuthRepository(configurationStore: configurationStore)
         self.oauthConfiguration = try? YouTrackOAuthConfiguration.load()
         if let oauthConfiguration {
             self.oauthRepository = AppAuthRepository(configuration: oauthConfiguration)
@@ -71,172 +51,112 @@ final class YouTrekMobileBootstrap: ObservableObject {
         }
 
         let activeAccountID = configurationStore.activeAccountID()
-        self.boardStore = IssueBoardLocalStore(accountID: activeAccountID)
-        self.todoStore = MobileTodoListStore(accountID: activeAccountID)
         self.configuredAccountID = activeAccountID
-        refreshSessionState()
-    }
-
-    func bootstrap() async {
-        guard !hasBootstrapped else { return }
-        hasBootstrapped = true
-        await reloadSession(runRemoteRefresh: true)
+        reloadAccounts()
     }
 
     func refresh() async {
-        await reloadSession(runRemoteRefresh: true)
+        guard let context = activeAPIContext(), !isSyncing, !isLoadingCache else { return }
+        let boardStore = IssueBoardLocalStore(accountID: context.account.id)
+        let issueStore = IssueLocalStore(accountID: context.account.id)
+        isLoadingCache = true
+        let cachedIssues = await issueStore.loadIssues(for: Constants.issueQuery)
+        let cachedBoards = await boardStore.loadFavoriteBoards()
+        isLoadingCache = false
+        guard isCurrent(context) else { return }
+        issues = cachedIssues
+        boards = cachedBoards
+
+        errorMessage = nil
+        isSyncing = true
+        defer { isSyncing = false }
+        let syncedIssues = await syncIssues(using: context)
+        guard isCurrent(context) else { return }
+        let syncedBoards = await syncBoards(using: context, boardStore: boardStore)
+        guard isCurrent(context) else { return }
+        issues = syncedIssues
+        boards = syncedBoards
+        lastRefreshAt = Date()
     }
 
     func signIn() async {
-        guard let oauthRepository, let oauthConfiguration else {
-            configurationMessage = "Set YOUTRACK_CLIENT_ID in the iOS target build settings to enable browser sign-in."
-            return
-        }
+        guard let oauthRepository, let oauthConfiguration else { return }
 
         errorMessage = nil
-        warningMessage = nil
         isAuthenticating = true
         defer { isAuthenticating = false }
 
         do {
             try await oauthRepository.signIn()
-            let currentAccount = oauthRepository.currentAccount
+            guard let currentAccount = oauthRepository.currentAccount else { throw AuthError.notSignedIn }
             _ = configurationStore.upsertAccount(
                 baseURL: oauthConfiguration.apiBaseURL,
                 authMethod: .oauth,
-                displayName: currentAccount?.displayName,
+                displayName: currentAccount.displayName,
                 login: nil,
-                userID: currentAccount?.id.uuidString,
+                userID: currentAccount.id.uuidString,
                 allowBaseURLOnlyMatch: true
             )
-            await reloadSession(runRemoteRefresh: true)
+            reloadAccounts()
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    func signInWithToken(baseURLString: String, token: String) async {
-        let trimmedURL = baseURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let baseURL = URL(string: trimmedURL), baseURL.scheme?.hasPrefix("http") == true else {
-            errorMessage = "Enter a valid YouTrack URL including https://"
-            return
-        }
-
-        let trimmedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedToken.isEmpty else {
-            errorMessage = "Paste a valid YouTrack permanent token."
-            return
-        }
-
+    func connect(server: String, token: String, alias: String) async {
         errorMessage = nil
-        warningMessage = nil
+        let name = alias.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let secret = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: server.trimmingCharacters(in: .whitespacesAndNewlines)),
+              ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil,
+              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
+              !secret.isEmpty, name.isEmpty || TodoAccount.isValidAlias(name) else {
+            errorMessage = "Check your server URL, permanent token and short name."
+            return
+        }
         isAuthenticating = true
         defer { isAuthenticating = false }
-
         do {
-            let userProfile = try await validateManualToken(baseURL: baseURL, token: trimmedToken)
-            let apiBaseURL = Self.apiBaseURL(from: baseURL)
-            let account = configurationStore.upsertAccount(
-                baseURL: apiBaseURL,
-                authMethod: .token,
-                displayName: userProfile.displayName,
-                login: userProfile.login,
-                userID: userProfile.id,
-                allowBaseURLOnlyMatch: true
-            )
-            configureStoresIfNeeded(for: account.id)
-            manualAuthRepository = ManualTokenAuthRepository(configurationStore: configurationStore)
-            do {
-                try manualAuthRepository.apply(token: trimmedToken, displayName: userProfile.displayName)
-            } catch {
-                warningMessage = tokenSaveWarningMessage(error: error.localizedDescription)
-            }
-            await reloadSession(runRemoteRefresh: true)
+            let account = try await configurationStore.connectAccount(url: url, token: secret, activate: true)
+            _ = TodoAccount.alias(for: account, defaults: .standard, preferred: name.isEmpty ? nil : name)
+            reloadAccounts()
         } catch {
             errorMessage = validationErrorMessage(for: error)
         }
     }
 
+    func activate(_ id: UUID) {
+        guard configurationStore.activateAccount(id: id) else { return }
+        reloadAccounts()
+    }
+
     func signOut() async {
         errorMessage = nil
-        warningMessage = nil
 
-        if storedAccount?.authMethod == .token {
-            try? await manualAuthRepository.signOut()
-            try? configurationStore.clearToken()
+        do {
+            if storedAccount?.authMethod == .token {
+                try configurationStore.clearToken()
+            } else {
+                try await oauthRepository?.signOut()
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+            return
         }
-        if let oauthRepository {
-            try? await oauthRepository.signOut()
-        }
-        manualAuthRepository = ManualTokenAuthRepository(configurationStore: configurationStore)
 
         issues = []
         boards = []
         projects = []
-        todoLists = []
         lastRefreshAt = nil
         projectsLoadedForAccountID = nil
 
-        refreshSessionState()
-        await reloadTodoLists()
+        reloadAccounts()
     }
 
     func handleOpenURL(_ url: URL) {
         guard let oauthRepository, oauthRepository.resumeExternalUserAgentFlow(with: url) else {
             return
         }
-    }
-
-    func setupDraft() -> SetupDraft {
-        let baseURL: String
-        if let storedBaseURL = configurationStore.loadBaseURL() {
-            var displayURL = storedBaseURL
-            if displayURL.lastPathComponent.lowercased() == "api" {
-                displayURL.deleteLastPathComponent()
-            }
-            baseURL = displayURL.absoluteString
-        } else if let configuredBaseURL = oauthConfiguration?.apiBaseURL {
-            var displayURL = configuredBaseURL
-            if displayURL.lastPathComponent.lowercased() == "api" {
-                displayURL.deleteLastPathComponent()
-            }
-            baseURL = displayURL.absoluteString
-        } else {
-            baseURL = ""
-        }
-
-        return SetupDraft(
-            baseURL: baseURL,
-            token: configurationStore.loadToken() ?? ""
-        )
-    }
-
-    func reloadTodoLists() async {
-        guard configurationStore.activeAccountID() != nil else {
-            todoLists = []
-            return
-        }
-
-        do {
-            todoLists = try await todoStore.listDocuments()
-        } catch {
-            todoLists = []
-        }
-    }
-
-    func createTodoList(named name: String = "Todo List") async throws -> MobileTodoListDocument {
-        let created = try await todoStore.createDocument(named: name)
-        await reloadTodoLists()
-        return created
-    }
-
-    func loadTodoMarkdown(id: UUID) async -> String {
-        (try? await todoStore.loadMarkdown(id: id)) ?? ""
-    }
-
-    func saveTodoMarkdown(id: UUID, markdown: String) async throws {
-        try await todoStore.saveMarkdown(id: id, markdown: markdown)
-        await reloadTodoLists()
     }
 
     func loadProjectsIfNeeded() async throws {
@@ -256,6 +176,7 @@ final class YouTrekMobileBootstrap: ObservableObject {
             monitor: networkMonitor
         )
         let fetched = try await repository.fetchProjects().filter { !$0.isArchived }
+        guard isCurrent(context) else { return }
         projects = fetched
         projectsLoadedForAccountID = context.account.id
     }
@@ -289,6 +210,7 @@ final class YouTrekMobileBootstrap: ObservableObject {
             )
         )
 
+        guard isCurrent(context) else { return created }
         issues.removeAll { $0.id == created.id }
         issues.insert(created, at: 0)
         lastRefreshAt = Date()
@@ -307,53 +229,35 @@ final class YouTrekMobileBootstrap: ObservableObject {
         return try await repository.fetchIssues(query: boardIssueQuery(for: board))
     }
 
-    var networkStatusText: String? {
-        guard let entry = networkMonitor.entries.first else { return nil }
-        let prefix = entry.isPending ? "Request" : "Last request"
-        return "\(prefix): \(entry.method) \(entry.endpoint)"
-    }
-
     private struct APIContext {
         let account: StoredAccount
         let apiConfiguration: YouTrackAPIConfiguration
     }
 
-    private func reloadSession(runRemoteRefresh: Bool) async {
-        refreshSessionState()
-        await loadCachedWorkspace()
-        guard runRemoteRefresh, isSignedIn else { return }
-        await syncWorkspaceInBackground()
+    private func isCurrent(_ context: APIContext) -> Bool {
+        !Task.isCancelled && isSignedIn && storedAccount?.id == context.account.id
     }
 
-    private func refreshSessionState() {
+    func reloadAccounts() {
         ensureStoredOAuthAccountIfNeeded()
         storedAccount = configurationStore.activeAccount()
         configureStoresIfNeeded(for: storedAccount?.id)
         canSignIn = oauthRepository != nil
 
-        if let oauthRepository, let currentAccount = oauthRepository.currentAccount {
-            isSignedIn = true
-            accountName = currentAccount.displayName
-            authModeLabel = "OAuth"
-            configurationMessage = nil
-            return
-        }
+        accounts = TodoAccounts(all: configurationStore.cachedAccounts().compactMap {
+            TodoAccount.live($0, configuration: configurationStore, defaults: .standard)
+        }, defaultID: storedAccount?.id)
 
-        if let currentAccount = manualAuthRepository.currentAccount {
-            isSignedIn = true
-            accountName = currentAccount.displayName
-            authModeLabel = "Token"
-            configurationMessage = nil
-            return
-        }
-
-        isSignedIn = false
         accountName = storedAccount?.displayTitle
-        authModeLabel = nil
-        if canSignIn {
-            configurationMessage = nil
-        } else {
-            configurationMessage = "Set YOUTRACK_CLIENT_ID in the iOS target build settings to enable browser sign-in."
+        guard let storedAccount else {
+            isSignedIn = false
+            return
+        }
+        switch storedAccount.authMethod {
+        case .oauth:
+            isSignedIn = oauthRepository?.currentAccount?.id.uuidString == storedAccount.userID && storedAccount.userID != nil
+        case .token:
+            isSignedIn = configurationStore.loadToken(for: storedAccount.id) != nil
         }
     }
 
@@ -378,56 +282,13 @@ final class YouTrekMobileBootstrap: ObservableObject {
 
     private func configureStoresIfNeeded(for accountID: UUID?) {
         guard configuredAccountID != accountID else { return }
+        errorMessage = nil
         configuredAccountID = accountID
-        boardStore = IssueBoardLocalStore(accountID: accountID)
-        todoStore = MobileTodoListStore(accountID: accountID)
+        issues = []
+        lastRefreshAt = nil
         boards = []
-        todoLists = []
         projects = []
         projectsLoadedForAccountID = nil
-    }
-
-    private func loadCachedWorkspace() async {
-        isLoadingCache = true
-        await loadCachedIssues()
-        await loadCachedBoards()
-        await reloadTodoLists()
-        isLoadingCache = false
-    }
-
-    private func loadCachedIssues() async {
-        guard let accountID = configurationStore.activeAccountID() else {
-            issues = []
-            return
-        }
-
-        let issueStore = IssueLocalStore(accountID: accountID)
-        issues = await issueStore.loadIssues(for: Constants.issueQuery)
-    }
-
-    private func loadCachedBoards() async {
-        guard configurationStore.activeAccountID() != nil else {
-            boards = []
-            return
-        }
-        boards = await boardStore.loadFavoriteBoards()
-    }
-
-    private func syncWorkspaceInBackground() async {
-        guard let context = activeAPIContext() else {
-            return
-        }
-
-        errorMessage = nil
-        isSyncing = true
-        defer { isSyncing = false }
-
-        let syncedIssues = await syncIssues(using: context)
-        let syncedBoards = await syncBoards(using: context)
-
-        issues = syncedIssues
-        boards = syncedBoards
-        lastRefreshAt = Date()
     }
 
     private func syncIssues(using context: APIContext) async -> [IssueSummary] {
@@ -449,7 +310,7 @@ final class YouTrekMobileBootstrap: ObservableObject {
         return result.issues
     }
 
-    private func syncBoards(using context: APIContext) async -> [IssueBoard] {
+    private func syncBoards(using context: APIContext, boardStore: IssueBoardLocalStore) async -> [IssueBoard] {
         let repository = YouTrackIssueBoardRepository(
             configuration: context.apiConfiguration,
             monitor: networkMonitor
@@ -460,38 +321,18 @@ final class YouTrekMobileBootstrap: ObservableObject {
             await boardStore.saveRemoteBoards(remoteBoards)
             return await boardStore.loadFavoriteBoards()
         } catch {
-            if errorMessage == nil {
+            if isCurrent(context), errorMessage == nil {
                 errorMessage = error.localizedDescription
             }
             return await boardStore.loadFavoriteBoards()
         }
     }
 
-    private func activeAuthRepository() -> AuthRepository? {
-        if let oauthRepository, oauthRepository.currentAccount != nil {
-            return oauthRepository
-        }
-        if manualAuthRepository.currentAccount != nil {
-            return manualAuthRepository
-        }
-        return nil
-    }
-
     private func activeAPIContext() -> APIContext? {
         guard let account = configurationStore.activeAccount(),
-              let baseURL = account.apiBaseURL,
-              let authRepository = activeAuthRepository()
-        else {
-            return nil
-        }
-
-        let tokenProvider = YouTrackAPITokenProvider {
-            try await authRepository.currentAccessToken()
-        }
-        let apiConfiguration = YouTrackAPIConfiguration(
-            baseURL: Self.apiBaseURL(from: baseURL),
-            tokenProvider: tokenProvider
-        )
+              isSignedIn, account.id == storedAccount?.id,
+              let apiConfiguration = TodoIssueLookup.apiConfiguration(for: account, configuration: configurationStore)
+        else { return nil }
         return APIContext(account: account, apiConfiguration: apiConfiguration)
     }
 
@@ -504,16 +345,6 @@ final class YouTrekMobileBootstrap: ObservableObject {
             sort: .updated(descending: true),
             page: Constants.boardIssuePage
         )
-    }
-
-    private func validateManualToken(baseURL: URL, token: String) async throws -> YouTrackTokenValidationUser {
-        let apiBaseURL = Self.apiBaseURL(from: baseURL)
-        let tokenProvider = YouTrackAPITokenProvider.constant(token)
-        let configuration = YouTrackAPIConfiguration(baseURL: apiBaseURL, tokenProvider: tokenProvider)
-        let client = YouTrackAPIClient(configuration: configuration, session: .shared, monitor: networkMonitor)
-        let queryItems = [URLQueryItem(name: "fields", value: "id,login,name,fullName")]
-        let data = try await client.get(path: "users/me", queryItems: queryItems)
-        return try JSONDecoder().decode(YouTrackTokenValidationUser.self, from: data)
     }
 
     private func validationErrorMessage(for error: Error) -> String {
@@ -529,138 +360,5 @@ final class YouTrekMobileBootstrap: ObservableObject {
             return apiError.localizedDescription
         }
         return "Token validation failed: \(error.localizedDescription)"
-    }
-
-    private func tokenSaveWarningMessage(error: String?) -> String {
-        let detail = error?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let detail, !detail.isEmpty {
-            return "Could not save token to keychain: \(detail). You may need to sign in again after relaunching."
-        }
-        return "Could not save token to keychain. You may need to sign in again after relaunching."
-    }
-
-    private static func apiBaseURL(from baseURL: URL) -> URL {
-        if baseURL.lastPathComponent.lowercased() == "api" {
-            return baseURL
-        }
-        return baseURL.appendingPathComponent("api")
-    }
-}
-
-private struct YouTrackTokenValidationUser: Decodable, Sendable {
-    let id: String?
-    let login: String?
-    let name: String?
-    let fullName: String?
-
-    var displayName: String? {
-        fullName ?? name ?? login
-    }
-}
-
-actor MobileTodoListStore {
-    private let fileManager: FileManager
-    private let directoryURL: URL
-
-    init(accountID: UUID?, fileManager: FileManager = .default, baseDirectory: URL? = nil) {
-        self.fileManager = fileManager
-        let resolvedBaseDirectory: URL
-        if let baseDirectory {
-            resolvedBaseDirectory = baseDirectory
-        } else if let appSupportDirectory = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-            resolvedBaseDirectory = appSupportDirectory
-        } else {
-            resolvedBaseDirectory = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-        }
-
-        var directory = resolvedBaseDirectory
-            .appendingPathComponent("YouTrek", isDirectory: true)
-            .appendingPathComponent("TodoLists", isDirectory: true)
-        directory.appendPathComponent(accountID?.uuidString ?? "default", isDirectory: true)
-        self.directoryURL = directory
-    }
-
-    func listDocuments() throws -> [MobileTodoListDocument] {
-        try ensureDirectoryExists()
-        let fileURLs = try fileManager.contentsOfDirectory(
-            at: directoryURL,
-            includingPropertiesForKeys: [.contentModificationDateKey],
-            options: [.skipsHiddenFiles]
-        )
-        let markdownURLs = fileURLs.filter { $0.pathExtension.lowercased() == "md" }
-        return markdownURLs
-            .compactMap(document(from:))
-            .sorted { lhs, rhs in
-                if lhs.updatedAt != rhs.updatedAt {
-                    return lhs.updatedAt > rhs.updatedAt
-                }
-                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-            }
-    }
-
-    func createDocument(named name: String) throws -> MobileTodoListDocument {
-        try ensureDirectoryExists()
-        let resolvedName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Todo List" : name
-        let id = UUID()
-        let fileURL = documentURL(for: id)
-        let markdown = "# \(resolvedName)\n\n"
-        try markdown.write(to: fileURL, atomically: true, encoding: .utf8)
-        guard let document = document(from: fileURL) else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        return document
-    }
-
-    func loadMarkdown(id: UUID) throws -> String {
-        let fileURL = documentURL(for: id)
-        guard fileManager.fileExists(atPath: fileURL.path) else { return "" }
-        return try String(contentsOf: fileURL, encoding: .utf8)
-    }
-
-    func saveMarkdown(id: UUID, markdown: String) throws {
-        try ensureDirectoryExists()
-        let fileURL = documentURL(for: id)
-        try markdown.write(to: fileURL, atomically: true, encoding: .utf8)
-    }
-
-    private func documentURL(for id: UUID) -> URL {
-        directoryURL.appendingPathComponent("\(id.uuidString).md", isDirectory: false)
-    }
-
-    private func ensureDirectoryExists() throws {
-        if !fileManager.fileExists(atPath: directoryURL.path) {
-            try fileManager.createDirectory(
-                at: directoryURL,
-                withIntermediateDirectories: true,
-                attributes: nil
-            )
-        }
-    }
-
-    private func document(from url: URL) -> MobileTodoListDocument? {
-        let baseName = url.deletingPathExtension().lastPathComponent
-        guard let id = UUID(uuidString: baseName) else { return nil }
-        let markdown = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-        let name = parsedName(from: markdown, fallbackID: id)
-        let values = try? url.resourceValues(forKeys: [.contentModificationDateKey])
-        let updatedAt = values?.contentModificationDate ?? .distantPast
-        return MobileTodoListDocument(id: id, name: name, fileName: url.lastPathComponent, updatedAt: updatedAt)
-    }
-
-    private func parsedName(from markdown: String, fallbackID: UUID) -> String {
-        let lines = markdown.split(whereSeparator: \.isNewline)
-        for line in lines {
-            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else { continue }
-            if trimmed.hasPrefix("#") {
-                let heading = trimmed.drop { $0 == "#" || $0.isWhitespace }
-                let resolved = String(heading).trimmingCharacters(in: .whitespacesAndNewlines)
-                if !resolved.isEmpty {
-                    return resolved
-                }
-            }
-            return trimmed
-        }
-        return "Todo \(fallbackID.uuidString.prefix(6))"
     }
 }
