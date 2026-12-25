@@ -92,6 +92,7 @@
 		6551075E313A429DB79F617C /* TodoTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AE139278D94B2EB628665A /* TodoTextView.swift */; };
 		C0B79E414137416B88C1135D /* TodoIssuePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97425F79E920420EA06911D9 /* TodoIssuePreview.swift */; };
 		62ABFC0600B1459D9E07257F /* TodoIssueLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE991B32CEC49C1984539D6 /* TodoIssueLookup.swift */; };
+		3FF9F9F4D024418C976F2934 /* TodoIssueSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE092B74DC64FB49AC28B1B /* TodoIssueSheet.swift */; };
 		829048BC586F4AC8B8CBC50C /* TodoAccounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9040DB4A35554E098A66FCF0 /* TodoAccounts.swift */; };
 		34807CF8DA8D41FE9F2E4796 /* TodoSmartArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07990336DD3A4EDF8E9701C2 /* TodoSmartArea.swift */; };
 		C8E2D3F4A5B6C7D8E9F0A112 /* StoredAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D1C9A2F3E4B5C6D7E8F901 /* StoredAccount.swift */; };
@@ -191,6 +192,7 @@
 		A5AE139278D94B2EB628665A /* TodoTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoTextView.swift; sourceTree = "<group>"; };
 		97425F79E920420EA06911D9 /* TodoIssuePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoIssuePreview.swift; sourceTree = "<group>"; };
 		3EE991B32CEC49C1984539D6 /* TodoIssueLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoIssueLookup.swift; sourceTree = "<group>"; };
+		0CE092B74DC64FB49AC28B1B /* TodoIssueSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoIssueSheet.swift; sourceTree = "<group>"; };
 		9040DB4A35554E098A66FCF0 /* TodoAccounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoAccounts.swift; sourceTree = "<group>"; };
 		07990336DD3A4EDF8E9701C2 /* TodoSmartArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoSmartArea.swift; sourceTree = "<group>"; };
 		EF3553D7D4004AB2A92811DD /* YouTrackIssueFieldRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTrackIssueFieldRepository.swift; sourceTree = "<group>"; };
@@ -528,6 +530,7 @@
 				A5AE139278D94B2EB628665A /* TodoTextView.swift */,
 				97425F79E920420EA06911D9 /* TodoIssuePreview.swift */,
 				3EE991B32CEC49C1984539D6 /* TodoIssueLookup.swift */,
+				0CE092B74DC64FB49AC28B1B /* TodoIssueSheet.swift */,
 				9040DB4A35554E098A66FCF0 /* TodoAccounts.swift */,
 				07990336DD3A4EDF8E9701C2 /* TodoSmartArea.swift */,
 			);
@@ -726,6 +729,7 @@
 				6551075E313A429DB79F617C /* TodoTextView.swift in Sources */,
 				C0B79E414137416B88C1135D /* TodoIssuePreview.swift in Sources */,
 				62ABFC0600B1459D9E07257F /* TodoIssueLookup.swift in Sources */,
+				3FF9F9F4D024418C976F2934 /* TodoIssueSheet.swift in Sources */,
 				829048BC586F4AC8B8CBC50C /* TodoAccounts.swift in Sources */,
 				34807CF8DA8D41FE9F2E4796 /* TodoSmartArea.swift in Sources */,
 				08C5D4B53937B5F198D5F1A4 /* AppState.swift in Sources */,

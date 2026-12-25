@@ -139,15 +139,28 @@ final class YouTrackIssueRepository: IssueRepository, Sendable {
             customFields: customFields.isEmpty ? nil : customFields
         )
 
-        let encoder = JSONEncoder()
-        let body = try encoder.encode(payload)
+        let issue = try await postIssue(payload, fields: Self.issueListFieldsBase)
+        return mapIssue(issue)
+    }
+
+    /// The editor only supplies a project and summary. Let the project set its default fields.
+    func createIssuePreview(projectID: String, title: String) async throws -> IssuePreview {
+        let summary = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !projectID.isEmpty, !summary.isEmpty else { throw YouTrackAPIError.invalidResponse }
+        let payload = IssueCreatePayload(summary: summary, description: nil,
+                                         project: .init(id: projectID, shortName: nil), customFields: nil)
+        let issue = try await postIssue(payload, fields: Self.previewFields)
+        guard !issue.idReadable.isEmpty else { throw YouTrackAPIError.invalidResponse }
+        return issue.preview
+    }
+
+    private func postIssue(_ payload: IssueCreatePayload, fields: String) async throws -> YouTrackIssue {
         let response = try await client.post(
             path: "issues",
-            queryItems: [URLQueryItem(name: "fields", value: Self.issueListFieldsBase)],
-            body: body
+            queryItems: [URLQueryItem(name: "fields", value: fields)],
+            body: try JSONEncoder().encode(payload)
         )
-        let issue = try decoder.decode(YouTrackIssue.self, from: response)
-        return mapIssue(issue)
+        return try decoder.decode(YouTrackIssue.self, from: response)
     }
 
     func updateIssue(id: IssueSummary.ID, patch: IssuePatch) async throws -> IssueSummary {

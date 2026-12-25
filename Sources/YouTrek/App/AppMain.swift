@@ -61,6 +61,9 @@ final class YouTrek: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        menu.addItem(withTitle: "Create Issue from Selection…", action: #selector(TodoTextView.createIssue(_:)),
+                     keyEquivalent: "i").keyEquivalentModifierMask = [.command, .shift]
+        menu.addItem(.separator())
         if !library.accounts.all.isEmpty {
             menu.addItem(.sectionHeader(title: "Default for This List"))
             for account in library.accounts.all {

@@ -370,6 +370,91 @@ final class TodoTextView: NSTextView, @MainActor NSLayoutManagerDelegate {
         scrollRangeToVisible(selectedRange())
     }
 
+    private(set) weak var issueSheet: TodoIssueSheet?
+    var issueDefaults = UserDefaults.standard
+
+    // Keep checkbox syntax, whitespace and line endings outside the replacement.
+    private var issueSelection: (range: NSRange, title: String)? {
+        guard isEditable, !hasMarkedText(), selectedRanges.count == 1, selectedRange().length > 0 else { return nil }
+        let text = string as NSString
+        let selection = selectedRange()
+        let trimmed = text.substring(with: selection).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.rangeOfCharacter(from: .newlines) == nil else { return nil }
+        var range = text.range(of: trimmed, options: .literal, range: selection)
+        if let marker = markers.first(where: { NSLocationInRange(range.location, $0.markerRange) }) {
+            range = NSIntersectionRange(range, contentRange(marker))
+            guard range.length > 0 else { return nil }
+        }
+        let title = text.substring(with: range).trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty else { return nil }
+        range = text.range(of: title, options: .literal, range: range)
+        guard range.location != NSNotFound else { return nil }
+        var containsLink = false
+        textStorage?.enumerateAttribute(.link, in: range) { link, _, stop in
+            if link != nil { containsLink = true; stop.pointee = true }
+        }
+        guard !containsLink else { return nil }
+        return (range, title)
+    }
+
+    var canCreateIssue: Bool { !accounts.all.isEmpty && issueSelection != nil }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        if issueSelection != nil, menu.indexOfItem(withTarget: self, andAction: #selector(createIssue(_:))) < 0 {
+            menu.insertItem(.separator(), at: 0)
+            let item = menu.insertItem(withTitle: "Create YouTrack Issue…", action: #selector(createIssue(_:)),
+                                       keyEquivalent: "", at: 0)
+            item.target = self
+        }
+        return menu
+    }
+
+    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(createIssue(_:)) {
+            return issueSelection != nil && window?.attachedSheet == nil
+        }
+        return super.validateMenuItem(menuItem)
+    }
+
+    @objc func createIssue(_ sender: Any?) {
+        guard let window, window.attachedSheet == nil, let selection = issueSelection else { return }
+        guard !accounts.all.isEmpty else {
+            let alert = NSAlert()
+            alert.messageText = "Connect a YouTrack account first"
+            alert.informativeText = "Choose YouTrack → Add Account… to connect a server."
+            alert.beginSheetModal(for: window)
+            return
+        }
+        let original = string
+        let sheet = TodoIssueSheet(accounts: accounts, title: selection.title, defaults: issueDefaults) { [weak self] account, issue in
+            guard let self else { return }
+            let qualified = "\(account.alias):\(issue.readableID)"
+            let reference = accounts.all.count == 1 && accounts.defaultID == account.id ? issue.readableID : qualified
+            guard isEditable, string.utf16.elementsEqual(original.utf16), accounts.account(account.id) != nil else {
+                let alert = NSAlert()
+                alert.messageText = "Created \(qualified)"
+                alert.informativeText = "The list changed, so the selection was left untouched."
+                alert.addButton(withTitle: "Copy ID")
+                alert.addButton(withTitle: "OK")
+                alert.beginSheetModal(for: window) { response in
+                    if response == .alertFirstButtonReturn {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(qualified, forType: .string)
+                    }
+                }
+                return
+            }
+            window.makeFirstResponder(self)
+            breakUndoCoalescing()
+            insertText(reference, replacementRange: selection.range)
+            breakUndoCoalescing()
+            showPreview(issue, accountID: account.id)
+        }
+        issueSheet = sheet
+        sheet.present(on: window)
+    }
+
     // Keep copied IDs plain in other apps. Here, continue an existing task or start a checklist.
     override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
         [.todoIssueIDs] + super.readablePasteboardTypes

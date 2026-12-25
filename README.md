@@ -17,6 +17,7 @@ Use **File → Open…** or Finder’s **Open With** to edit a UTF-8 Markdown fi
 | Continue a task or leave an empty task | Return |
 | Toggle the current task or turn a note into a task | ⌘Return |
 | Append a task | ⇧⌘Return |
+| Create a YouTrack issue from selected text | ⇧⌘I |
 | Create a list | ⌘N |
 | Create a list in a new tab | ⌘T |
 | Open a Markdown file | ⌘O |
@@ -41,13 +42,19 @@ Choose the default account for the current list in the **YouTrack** menu. You ca
 
 Unknown names and unrecognized URLs stay plain text. Short names and list defaults are local settings. When sharing Markdown, use issue URLs or agree on the same short names.
 
-### Smart Area
+### Create an issue from a task
+
+Select a phrase on one line and click **Create Issue…** in the toolbar, right-click the selection, or press ⇧⌘I. Edit the summary if needed, choose the account and project, and click **Create**. YouTrek remembers the last project used on each account.
+
+After YouTrack confirms creation, the issue ID replaces the selected text. For example, selecting `think about something else` in a task can turn it into `work:YT-42` with the title and status shown inline. The checkbox, surrounding text, and spacing stay intact. Cancel or a failed request leaves the list unchanged. Undo restores the original text and leaves the issue in YouTrack.
+
+### Smart Areas
 
 Open **Smart Area** at the bottom of a list. Enter a YouTrack query such as `project: ABC #Unresolved` and press Return. Replace `ABC` with your project key. The results refresh every minute while expanded. Use the refresh button to run the query immediately.
 
-Select one or more issues with Shift-click or Command-click, then press ⌘C or click **Copy IDs**. Paste into an empty task or blank line with ⌘V to create one task per issue. Other apps receive plain IDs, one per line.
+Click **+** in a Smart Area header to add another search below it. Each area remembers its account, queries and expanded state for this list. You can show two accounts at once or run different queries on the same account. Collapse an area to pause refreshes. Use **−** to remove an area when there are several. The searches stay out of the Markdown.
 
-With multiple accounts, choose a source beside the query field. Smart Area shows one account at a time and pastes qualified IDs such as `work:YT-42` into the editor. Each list remembers its source, a separate query per account, and whether Smart Area is open. Clear the query to remove the source. Refreshing never changes your working list, even when an issue stops matching. The query and results stay out of the Markdown.
+Select one or more issues with Shift-click or Command-click, then press ⌘C or click **Copy IDs**. Paste into an empty task or blank line with ⌘V to create one task per issue. When multiple accounts are connected, pasted IDs include the source alias, such as `work:YT-42`. Other apps receive plain IDs, one per line. Refreshing or removing a search leaves existing tasks untouched.
 
 ## CLI
 

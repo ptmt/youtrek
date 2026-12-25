@@ -5,15 +5,16 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private let lists = NSPopUpButton(frame: .zero, pullsDown: true)
     private let textUndoManager = UndoManager()
     private let progress = NSTextField(labelWithString: "")
+    private let createIssue = NSButton(title: "Create Issue…", target: nil, action: nil)
     let editor = TodoTextView(frame: .zero)
-    let smartArea: TodoSmartArea
+    let smartAreas: TodoSmartAreas
     private(set) var defaultAccountID: UUID?
     private var defaultKey: String { "YouTrek.DefaultAccount." + (todo?.fileURL?.standardizedFileURL.absoluteString ?? "") }
     private var todo: TodoDocument? { document as? TodoDocument }
 
     init(library: TodoDocumentController) {
         self.library = library
-        smartArea = TodoSmartArea(defaults: library.defaults)
+        smartAreas = TodoSmartAreas(defaults: library.defaults)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 720, height: 600),
             styleMask: [.titled, .closable, .resizable, .miniaturizable],
@@ -34,11 +35,12 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
         scroll.borderType = .noBorder
         editor.frame = NSRect(origin: .zero, size: scroll.contentSize)
         editor.configure()
+        editor.issueDefaults = library.defaults
         editor.onEdit = { [weak self] in self?.didEdit() }
         scroll.documentView = editor
-        let content = TodoWorkspace(scroll: scroll, smartArea: smartArea)
+        let content = TodoWorkspace(scroll: scroll, smartAreas: smartAreas)
         window.contentView = content
-        smartArea.onExpansionChange = { [weak content, weak editor] in
+        smartAreas.onChange = { [weak content, weak editor] in
             content?.needsLayout = true
             content?.layoutSubtreeIfNeeded()
             if let editor { editor.scrollRangeToVisible(editor.selectedRange()) }
@@ -52,6 +54,13 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
         lists.setAccessibilityLabel("Current todo list")
         progress.font = .systemFont(ofSize: 12, weight: .medium)
         progress.textColor = .secondaryLabelColor
+        createIssue.target = editor
+        createIssue.action = #selector(TodoTextView.createIssue(_:))
+        createIssue.toolTip = "Create YouTrack issue from selection (⇧⌘I)"
+        createIssue.bezelStyle = .rounded
+        createIssue.sizeToFit()
+        NotificationCenter.default.addObserver(self, selector: #selector(updateSelectionAction),
+                                               name: NSTextView.didChangeSelectionNotification, object: editor)
         let toolbar = NSToolbar(identifier: "TodoToolbar")
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
@@ -115,6 +124,7 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
         defaultAccountID = id
         if let id { library.defaults.set(id.uuidString, forKey: defaultKey) }
         editor.setAccounts(accounts)
+        updateSelectionAction()
         // Preserve the original query scope for external files across default changes.
         var scope = owner
         if todo.listStore == nil {
@@ -126,7 +136,7 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
                 library.defaults.set(scope?.uuidString ?? "local", forKey: scopeKey)
             }
         }
-        smartArea.open(documentKey: key, accountID: scope, accounts: accounts)
+        smartAreas.open(documentKey: key, accountID: scope, accounts: accounts)
     }
 
     func setDefaultAccount(_ id: UUID) {
@@ -136,6 +146,8 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
         var accounts = library.accounts
         accounts.defaultID = id
         editor.setAccounts(accounts)
+        updateSelectionAction()
+        smartAreas.setDefaultAccount(id)
     }
 
     override func windowTitle(forDocumentDisplayName displayName: String) -> String {
@@ -183,6 +195,15 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
         Task { [weak library] in await library?.refreshLists() }
     }
 
+    @objc private func updateSelectionAction() {
+        guard let item = window?.toolbar?.items.first(where: { $0.itemIdentifier == Self.progressItem }) else { return }
+        let showAction = editor.canCreateIssue
+        let view: NSView = showAction ? createIssue : progress
+        guard item.view !== view else { return }
+        item.label = showAction ? createIssue.title : "Progress"
+        item.view = view
+    }
+
     private func updateSummary() {
         guard let name = todo?.listName else { return }
         if lists.title != name || window?.title != name {
@@ -198,6 +219,7 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
             window?.tab.title = name
         }
         progress.stringValue = editor.progress
+        updateSelectionAction()
     }
 
     private func didEdit() {
@@ -206,20 +228,26 @@ final class TodoWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     func windowWillClose(_ notification: Notification) {
-        smartArea.stop()
+        smartAreas.stop()
     }
 }
 
 private final class TodoWorkspace: NSView {
     let scroll: NSScrollView
-    let smartArea: TodoSmartArea
+    let smartAreas: TodoSmartAreas
 
-    init(scroll: NSScrollView, smartArea: TodoSmartArea) {
+    private let searches = NSScrollView()
+
+    init(scroll: NSScrollView, smartAreas: TodoSmartAreas) {
         self.scroll = scroll
-        self.smartArea = smartArea
+        self.smartAreas = smartAreas
         super.init(frame: scroll.frame)
         addSubview(scroll)
-        addSubview(smartArea)
+        searches.hasVerticalScroller = true
+        searches.scrollerStyle = .overlay
+        searches.autohidesScrollers = true
+        searches.documentView = smartAreas
+        addSubview(searches)
     }
 
     @available(*, unavailable)
@@ -227,8 +255,8 @@ private final class TodoWorkspace: NSView {
 
     override func layout() {
         super.layout()
-        let height = smartArea.isExpanded ? min(300, max(130, (bounds.height * 0.4).rounded())) : 40
-        smartArea.frame = NSRect(x: 0, y: 0, width: bounds.width, height: height)
+        let height = smartAreas.arrange(in: bounds.size)
+        searches.frame = NSRect(x: 0, y: 0, width: bounds.width, height: height)
         scroll.frame = NSRect(x: 0, y: height, width: bounds.width, height: max(0, bounds.height - height))
     }
 }

@@ -118,7 +118,7 @@ final class TodoListEditorTests: XCTestCase {
         }
         let controller = try await library.openList(id: list.id)
         let window = try XCTUnwrap(controller.window)
-        let area = controller.smartArea
+        let area = try XCTUnwrap(controller.smartAreas.areas.first)
         let editor = controller.editor
         let document = try XCTUnwrap(controller.document as? TodoDocument)
         XCTAssertEqual(library.sections.count, 2)
@@ -162,12 +162,185 @@ final class TodoListEditorTests: XCTestCase {
         document.close()
         let reopened = try await library.openList(id: list.id)
         XCTAssertEqual(reopened.defaultAccountID, home.id)
-        XCTAssertEqual(reopened.smartArea.accountPicker.titleOfSelectedItem, "work")
-        XCTAssertEqual(reopened.smartArea.field.stringValue, "project: work")
+        XCTAssertEqual(reopened.smartAreas.areas[0].accountPicker.titleOfSelectedItem, "work")
+        XCTAssertEqual(reopened.smartAreas.areas[0].field.stringValue, "project: work")
         XCTAssertEqual(reopened.editor.string, expected)
         let weekend = try await library.openList(id: second.id, source: other)
         XCTAssertEqual(weekend.defaultAccountID, home.id)
-        XCTAssertTrue(weekend.smartArea.field.stringValue.isEmpty)
+        XCTAssertTrue(weekend.smartAreas.areas[0].field.stringValue.isEmpty)
+    }
+
+    func testAppKitIndependentSmartAreasRestoreLegacySearchAndRemoveOnlyOneArea() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let lookup = TodoIssueLookup(search: { text in
+            XCTAssertTrue(["project: work", "assigned to: me"].contains(text))
+            let title = text == "project: work" ? "Release checklist" : "Check builds"
+            return [IssuePreview(readableID: "YT-42", title: title, status: "Open")]
+        }, fetch: { _ in nil })
+        let work = TodoAccount(id: UUID(), alias: "work", label: "Work",
+                               baseURL: URL(string: "https://work.test/api")!, lookup: lookup)
+        let home = testAccount("home")
+        let store = TodoListMarkdownStore(accountID: work.id, baseDirectory: folder)
+        let list = try await store.createDocument(named: "Today", body: "- [ ] Review changes\n- [ ] Plan trip")
+        let legacy = "YouTrek.SmartArea.\(work.id.uuidString).\(list.id.uuidString)"
+        defaults.set("project: work", forKey: legacy)
+        defaults.set(true, forKey: legacy + ".expanded")
+        let library = TodoDocumentController.instance
+        library.configure(store: store, accounts: TodoAccounts(all: [work, home], defaultID: work.id), defaults: defaults)
+        defer {
+            library.documents.forEach { $0.close() }
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let controller = try await library.openList(id: list.id)
+        let window = try XCTUnwrap(controller.window)
+        window.setFrameAutosaveName("")
+        window.setContentSize(NSSize(width: 720, height: 600))
+        let original = controller.editor.string
+        let stack = controller.smartAreas
+        let first = try XCTUnwrap(stack.areas.first)
+        XCTAssertTrue(first.isExpanded)
+        let plus = try XCTUnwrap(first.subviews.compactMap { $0 as? NSButton }.first { $0.toolTip == "Add Smart Area" })
+        plus.performClick(nil)
+        XCTAssertEqual(stack.areas.count, 2)
+        let second = try XCTUnwrap(stack.areas.last)
+        XCTAssertTrue(second.isExpanded)
+        XCTAssertTrue(second.field.stringValue.isEmpty)
+        second.accountPicker.selectItem(at: 1)
+        second.selectAccount()
+        second.field.stringValue = "project: home"
+        second.applyQuery()
+        try await waitUntil { first.table.issues.first?.title == "Release checklist" && second.table.issues.first?.title == "Organize photos" }
+        window.contentView?.layoutSubtreeIfNeeded()
+        XCTAssertFalse(first.frame.intersects(second.frame))
+        XCTAssertTrue(stack.visibleRect.contains(first.frame))
+        XCTAssertTrue(stack.visibleRect.contains(second.frame))
+        XCTAssertGreaterThanOrEqual(second.table.visibleRect.height, second.table.rowHeight * 2)
+        first.toggle()
+        XCTAssertTrue(second.isExpanded)
+        XCTAssertEqual(first.field.stringValue, "project: work")
+        stack.addArea()
+        let third = try XCTUnwrap(stack.areas.last)
+        XCTAssertTrue(third.field.stringValue.isEmpty)
+        XCTAssertEqual(third.accountPicker.titleOfSelectedItem, "work")
+        third.field.stringValue = "assigned to: me"
+        third.applyQuery()
+        try await waitUntil { third.table.issues.first?.title == "Check builds" }
+        window.setContentSize(NSSize(width: 380, height: 240))
+        window.contentView?.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(stack.bounds.height, stack.visibleRect.height)
+        third.scrollToVisible(third.bounds)
+        XCTAssertTrue(third.visibleRect.height > 100)
+        XCTAssertEqual(controller.editor.string, original)
+        XCTAssertFalse(window.isDocumentEdited)
+        let document = try XCTUnwrap(controller.document as? TodoDocument)
+        document.close()
+        let reopened = try await library.openList(id: list.id)
+        let restored = reopened.smartAreas
+        XCTAssertEqual(restored.areas.map(\.isExpanded), [false, true, true])
+        XCTAssertEqual(restored.areas.map { $0.field.stringValue }, ["project: work", "project: home", "assigned to: me"])
+        XCTAssertEqual(restored.areas.map { $0.accountPicker.titleOfSelectedItem }, ["work", "home", "work"])
+        restored.removeArea(try XCTUnwrap(restored.areas.first))
+        reopened.reloadAccounts()
+        XCTAssertEqual(restored.areas.map { $0.field.stringValue }, ["project: home", "assigned to: me"])
+        XCTAssertNil(defaults.string(forKey: legacy))
+        XCTAssertEqual(reopened.editor.string, original)
+    }
+
+    func testAppKitCreateIssueFromSelectionRoutesToChosenProjectAndUndoesLocally() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let work = testAccount("work")
+        let project = IssueProject(id: "0-7", name: "Personal", shortName: "YT", isArchived: false)
+        let archived = IssueProject(id: "0-9", name: "Unused", shortName: "OLD", isArchived: true)
+        let title = "think about something else"
+        let issue = IssuePreview(readableID: "YT-42", title: title, status: "Open")
+        let lookup = TodoIssueLookup(projects: { [archived, project] }, create: { projectID, summary in
+            XCTAssertEqual(projectID, project.id)
+            XCTAssertEqual(summary, title)
+            return issue
+        }, fetch: { _ in issue })
+        let home = TodoAccount(id: UUID(), alias: "home", label: "home · Alex · home.test",
+                               baseURL: URL(string: "https://home.test/api")!, lookup: lookup)
+        let store = TodoListMarkdownStore(accountID: work.id, baseDirectory: folder)
+        let list = try await store.createDocument(named: "Today", body: "## then\n- [ ] 🧭 \(title) tomorrow\n- [ ] Next")
+        let library = TodoDocumentController.instance
+        library.configure(store: store, accounts: TodoAccounts(all: [work, home], defaultID: work.id), defaults: defaults)
+        defer {
+            library.documents.forEach { $0.close() }
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let controller = try await library.openList(id: list.id)
+        let window = try XCTUnwrap(controller.window)
+        let editor = controller.editor
+        let original = editor.string
+        let menu = NSMenuItem(title: "Create", action: #selector(TodoTextView.createIssue(_:)), keyEquivalent: "")
+        XCTAssertFalse(editor.validateMenuItem(menu))
+        editor.setSelectedRange((original as NSString).range(of: title + " "))
+        XCTAssertTrue(editor.validateMenuItem(menu))
+        let create = try XCTUnwrap(window.toolbar?.items.first { $0.label == "Create Issue…" }?.view as? NSButton)
+        XCTAssertTrue(create.isEnabled)
+        create.performClick(nil)
+        let sheet = try XCTUnwrap(editor.issueSheet)
+        XCTAssertEqual(sheet.summary.stringValue, title)
+        XCTAssertEqual(sheet.accountPicker.titleOfSelectedItem, work.label)
+        sheet.accountPicker.selectItem(at: 1)
+        sheet.loadProjects()
+        try await waitUntil { sheet.createButton.isEnabled }
+        XCTAssertEqual(sheet.projectPicker.itemTitles, [project.displayName])
+        XCTAssertEqual(editor.string, original)
+        sheet.createButton.performClick(nil)
+        try await waitUntil { window.attachedSheet == nil && editor.string != original }
+        let updated = original.replacingOccurrences(of: title, with: "home:YT-42")
+        XCTAssertEqual(editor.string, updated)
+        let previews = try await waitForPreviews(1, in: editor)
+        XCTAssertEqual(previews.first?.reference.accountID, home.id)
+        XCTAssertEqual(previews.first?.issue, issue)
+        let document = try XCTUnwrap(controller.document as? TodoDocument)
+        try await document.autosave(withImplicitCancellability: false)
+        let saved = try await store.loadMarkdown(id: list.id)
+        XCTAssertEqual(saved, updated)
+        editor.undoManager?.undo()
+        XCTAssertEqual(editor.string, original)
+        editor.undoManager?.redo()
+        XCTAssertEqual(editor.string, updated)
+    }
+
+    func testAppKitIssueCreationFailureAndCancelPreserveSelection() async throws {
+        let editor = TodoTextView(frame: NSRect(x: 0, y: 0, width: 640, height: 400))
+        let window = NSWindow(contentRect: editor.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = editor
+        window.makeKeyAndOrderFront(nil)
+        defer { window.close() }
+        editor.configure()
+        let project = IssueProject(id: "0-7", name: "Work", shortName: "YT", isArchived: false)
+        let lookup = TodoIssueLookup(projects: { [project] }, create: { _, _ in
+            throw YouTrackAPIError.http(statusCode: 403, body: "Forbidden")
+        }, fetch: { _ in nil })
+        editor.setAccounts(testAccounts(lookup))
+        let original = "- [x] Keep this task\n- [ ] Second"
+        editor.display(original)
+        editor.selectAll(nil)
+        XCTAssertFalse(editor.canCreateIssue)
+        let selection = (original as NSString).range(of: "- [x] Keep this task\n")
+        editor.setSelectedRange(selection)
+        editor.createIssue(nil)
+        let sheet = try XCTUnwrap(editor.issueSheet)
+        XCTAssertEqual(sheet.summary.stringValue, "Keep this task")
+        try await waitUntil { sheet.createButton.isEnabled }
+        sheet.submit()
+        try await waitUntil { sheet.status.stringValue.contains("Forbidden") }
+        XCTAssertEqual(editor.string, original)
+        XCTAssertTrue(sheet.createButton.isEnabled)
+        sheet.cancel()
+        try await waitUntil { window.attachedSheet == nil }
+        XCTAssertEqual(editor.selectedRange(), selection)
+        XCTAssertFalse(editor.undoManager?.canUndo ?? false)
     }
 
     func testAppKitSmartAreaCopiesIssuesAndRestoresEachListsQuery() async throws {
@@ -198,7 +371,7 @@ final class TodoListEditorTests: XCTestCase {
         defer { library.documents.forEach { $0.close() } }
         let documents = try await store.listDocuments()
         let originalID = try XCTUnwrap(documents.first?.id)
-        let area = controller.smartArea
+        let area = try XCTUnwrap(controller.smartAreas.areas.first)
         window.setFrameAutosaveName("")
         window.setContentSize(NSSize(width: 720, height: 600))
         let originalSize = window.frame.size
@@ -238,9 +411,9 @@ final class TodoListEditorTests: XCTestCase {
         try await waitUntil { document.hasUnautosavedChanges }
         try await document.autosave(withImplicitCancellability: false)
         let other = try await library.openList(create: true, tabOf: window)
-        XCTAssertFalse(other.smartArea.isExpanded)
-        XCTAssertTrue(other.smartArea.table.issues.isEmpty)
-        XCTAssertTrue(other.smartArea.field.stringValue.isEmpty)
+        XCTAssertFalse(other.smartAreas.areas[0].isExpanded)
+        XCTAssertTrue(other.smartAreas.areas[0].table.issues.isEmpty)
+        XCTAssertTrue(other.smartAreas.areas[0].field.stringValue.isEmpty)
         let saved = try await store.loadMarkdown(id: originalID)
         XCTAssertEqual(saved, expected)
         let restored = try await library.openList(id: originalID)
@@ -262,7 +435,7 @@ final class TodoListEditorTests: XCTestCase {
         let lookup = TodoIssueLookup(search: { _ in try await feed.next() }, fetch: { _ in nil })
         let area = TodoSmartArea(defaults: defaults, interval: .milliseconds(50))
         defer { area.stop() }
-        area.open(documentKey: UUID().uuidString, accountID: nil, accounts: testAccounts(lookup))
+        area.open(settingsKey: UUID().uuidString, accountID: nil, accounts: testAccounts(lookup))
         area.toggle()
         area.field.stringValue = "project: ABC"
         area.applyQuery()
@@ -306,7 +479,7 @@ final class TodoListEditorTests: XCTestCase {
         }, fetch: { _ in nil })
         let area = TodoSmartArea(defaults: defaults)
         defer { area.stop() }
-        area.open(documentKey: UUID().uuidString, accountID: nil, accounts: testAccounts(lookup))
+        area.open(settingsKey: UUID().uuidString, accountID: nil, accounts: testAccounts(lookup))
         area.toggle()
         area.field.stringValue = "project: OLD"
         area.applyQuery()

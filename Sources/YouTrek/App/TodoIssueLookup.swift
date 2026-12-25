@@ -4,17 +4,30 @@ struct TodoIssueLookup: Sendable {
     typealias Search = @Sendable (String) async throws -> [IssuePreview]
 
     var search: Search? = nil
+    var projects: @Sendable () async throws -> [IssueProject] = { throw YouTrackAPIError.missingAccessToken }
+    var create: @Sendable (_ projectID: String, _ title: String) async throws -> IssuePreview = { _, _ in
+        throw YouTrackAPIError.missingAccessToken
+    }
     var cached: @Sendable ([String]) async -> [IssuePreview] = { _ in [] }
     let fetch: @Sendable (String) async -> IssuePreview?
 
     @MainActor
     static func live(account: StoredAccount, configuration: AppConfigurationStore) -> Self {
         let local = IssueLocalStore(accountID: account.id)
-        let repository = repository(for: account, configuration: configuration)
+        let api = apiConfiguration(for: account, configuration: configuration)
+        let repository = api.map { YouTrackIssueRepository(configuration: $0) }
         return Self(
             search: { query in
                 guard let repository else { throw YouTrackAPIError.missingAccessToken }
                 return try await repository.searchIssuePreviews(query)
+            },
+            projects: {
+                guard let api else { throw YouTrackAPIError.missingAccessToken }
+                return try await YouTrackProjectRepository(configuration: api).fetchProjects()
+            },
+            create: { projectID, title in
+                guard let repository else { throw YouTrackAPIError.missingAccessToken }
+                return try await repository.createIssuePreview(projectID: projectID, title: title)
             },
             cached: { await local.loadIssues(readableIDs: $0).map(IssuePreview.init(summary:)) },
             fetch: { try? await repository?.fetchIssuePreview(readableID: $0) }
@@ -22,7 +35,7 @@ struct TodoIssueLookup: Sendable {
     }
 
     @MainActor
-    private static func repository(for account: StoredAccount, configuration: AppConfigurationStore) -> YouTrackIssueRepository? {
+    private static func apiConfiguration(for account: StoredAccount, configuration: AppConfigurationStore) -> YouTrackAPIConfiguration? {
         guard let url = account.apiBaseURL.map(StoredAccount.apiEndpoint(for:)) else { return nil }
         let provider: YouTrackAPITokenProvider
         switch account.authMethod {
@@ -37,7 +50,7 @@ struct TodoIssueLookup: Sendable {
             guard let user = auth.currentAccount, user.id.uuidString == account.userID else { return nil }
             provider = YouTrackAPITokenProvider { try await auth.currentAccessToken() }
         }
-        return YouTrackIssueRepository(configuration: .init(baseURL: url, tokenProvider: provider))
+        return YouTrackAPIConfiguration(baseURL: url, tokenProvider: provider)
     }
 
     // Limit concurrent requests when a whole list is pasted. Publish each result as it arrives.

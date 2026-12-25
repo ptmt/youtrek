@@ -4,10 +4,109 @@ extension NSPasteboard.PasteboardType {
     static let todoIssueIDs = NSPasteboard.PasteboardType("com.potomushto.youtrek.issue-ids")
 }
 
+/// A list's ordered searches. The original, unnumbered area keeps its existing settings.
+final class TodoSmartAreas: NSView {
+    private let defaults: UserDefaults
+    private var accounts = TodoAccounts()
+    private var ownerID: UUID?
+    private var key = ""
+    private(set) var areas: [TodoSmartArea] = []
+    var onChange: (() -> Void)?
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+
+    func open(documentKey: String, accountID: UUID?, accounts: TodoAccounts) {
+        stop()
+        areas.forEach { $0.removeFromSuperview() }
+        areas.removeAll()
+        self.accounts = accounts
+        ownerID = accountID
+        key = "YouTrek.SmartArea.\(accountID?.uuidString ?? "local").\(documentKey)"
+        let ids = defaults.stringArray(forKey: key + ".order") ?? []
+        for id in ids.isEmpty ? [""] : ids { append(id: id) }
+        updateControls()
+    }
+
+    func setDefaultAccount(_ id: UUID) {
+        accounts.defaultID = id
+    }
+
+    private func append(id: String) {
+        let area = TodoSmartArea(defaults: defaults, id: id)
+        areas.append(area)
+        addSubview(area)
+        area.open(settingsKey: id.isEmpty ? key : key + ".area." + id, accountID: ownerID, accounts: accounts)
+        area.onExpansionChange = { [weak self, weak area] in
+            self?.onChange?()
+            if let area, area.isExpanded { area.scrollToVisible(area.bounds) }
+        }
+        area.onAdd = { [weak self] in self?.addArea() }
+        area.onRemove = { [weak self, weak area] in
+            guard let area else { return }
+            self?.removeArea(area)
+        }
+    }
+
+    func addArea() {
+        append(id: UUID().uuidString)
+        updateControls()
+        areas.last?.toggle()
+    }
+
+    func removeArea(_ area: TodoSmartArea) {
+        guard areas.count > 1, let index = areas.firstIndex(of: area) else { return }
+        area.stop()
+        areas.remove(at: index)
+        area.removeFromSuperview()
+        area.clearSettings()
+        updateControls()
+    }
+
+    private func updateControls() {
+        defaults.set(areas.map(\.id), forKey: key + ".order")
+        for area in areas { area.showRemoveButton(areas.count > 1) }
+        onChange?()
+    }
+
+    func stop() { areas.forEach { $0.stop() } }
+
+    // Leave room to edit tasks even when several searches are expanded.
+    func arrange(in size: NSSize) -> CGFloat {
+        let expanded = areas.filter(\.isExpanded).count
+        let collapsedHeight = CGFloat(areas.count - expanded) * 40
+        let preferred = min(300, max(130, (size.height * 0.4).rounded()))
+        let limit = max(130, floor(size.height * 0.58))
+        let available = (limit - collapsedHeight) / CGFloat(max(1, expanded))
+        let rowHeight = areas.count == 1 ? preferred : min(preferred, max(158, floor(available)))
+        let total = collapsedHeight + CGFloat(expanded) * rowHeight
+        setFrameSize(NSSize(width: size.width, height: total))
+        var y: CGFloat = 0
+        for area in areas {
+            let height = area.isExpanded ? rowHeight : 40
+            area.frame = NSRect(x: 0, y: y, width: size.width, height: height)
+            y += height
+        }
+        return min(total, limit)
+    }
+}
+
 /// A read-only YouTrack query, independent of the working document and its undo manager.
 final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
     private var accounts = TodoAccounts()
+    let id: String
     let accountPicker = NSPopUpButton()
+    private let add = NSButton()
+    private let remove = NSButton()
+    var onAdd: (() -> Void)?
+    var onRemove: (() -> Void)?
     private var ownerID: UUID?
     private var source: TodoAccount? { accounts.account(accountPicker.selectedItem?.representedObject as? UUID) }
     private var search: TodoIssueLookup.Search? { source?.lookup.search }
@@ -23,6 +122,7 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
     private let separator = NSBox()
     private let disclosure = NSButton(title: "Smart Area", target: nil, action: nil)
     private let status = NSTextField(labelWithString: "")
+    private var updatedAt: String?
     private let refresh = NSButton()
     private let copyIDs = NSButton(title: "Copy IDs", target: nil, action: nil)
     private let scroll = NSScrollView()
@@ -32,7 +132,8 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
     private(set) var isExpanded = false
     var onExpansionChange: (() -> Void)?
 
-    init(defaults: UserDefaults = .standard, interval: Duration = .seconds(60)) {
+    init(defaults: UserDefaults = .standard, interval: Duration = .seconds(60), id: String = "") {
+        self.id = id
         self.defaults = defaults
         self.interval = interval
         super.init(frame: .zero)
@@ -43,6 +144,18 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
         disclosure.target = self
         disclosure.action = #selector(toggle)
         disclosure.isEnabled = false
+        for (button, symbol, label, action) in [
+            (add, "plus", "Add Smart Area", #selector(addArea)),
+            (remove, "minus", "Remove Smart Area", #selector(removeArea))
+        ] {
+            button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+            button.isBordered = false
+            button.toolTip = label
+            button.setAccessibilityLabel(label)
+            button.target = self
+            button.action = action
+        }
+        remove.isHidden = true
         status.font = .systemFont(ofSize: 12)
         status.textColor = .secondaryLabelColor
         status.lineBreakMode = .byTruncatingTail
@@ -86,7 +199,7 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
         scroll.autohidesScrollers = true
         scroll.borderType = .noBorder
         scroll.documentView = table
-        for view in [separator, disclosure, status, accountPicker, field, refresh, copyIDs, scroll, message] { addSubview(view) }
+        for view in [separator, disclosure, status, add, remove, accountPicker, field, refresh, copyIDs, scroll, message] { addSubview(view) }
         updateHeader()
     }
 
@@ -103,9 +216,13 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
         let right = bounds.width - inset
         separator.frame = NSRect(x: 0, y: 0, width: bounds.width, height: 1)
         disclosure.frame = NSRect(x: inset - 2, y: 7, width: 106, height: 26)
-        copyIDs.frame = NSRect(x: right - 74, y: 7, width: 76, height: 26)
-        let end = copyIDs.isHidden ? right : copyIDs.frame.minX - 10
+        add.frame = NSRect(x: right - 22, y: 7, width: 26, height: 26)
+        remove.frame = add.frame.offsetBy(dx: -28, dy: 0)
+        let buttons = (remove.isHidden ? add : remove).frame.minX - 8
+        copyIDs.frame = NSRect(x: buttons - 76, y: 7, width: 76, height: 26)
+        let end = copyIDs.isHidden ? buttons : copyIDs.frame.minX - 10
         status.frame = NSRect(x: inset + 114, y: 12, width: max(0, end - inset - 114), height: 17)
+        updateResultCount()
         guard isExpanded else { return }
         let pickerWidth = min(145, floor(bounds.width * 0.27))
         accountPicker.frame = NSRect(x: inset - 2, y: 40, width: pickerWidth, height: 28)
@@ -119,10 +236,37 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
                                width: max(0, right - inset), height: textHeight)
     }
 
-    func open(documentKey: String, accountID: UUID?, accounts: TodoAccounts) {
+    @objc private func addArea() { onAdd?() }
+
+    @objc private func removeArea() {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.messageText = "Remove this Smart Area?"
+        alert.informativeText = "This removes its saved searches from this list. Your tasks and YouTrack issues will stay unchanged."
+        alert.addButton(withTitle: "Remove")
+        alert.addButton(withTitle: "Cancel")
+        alert.beginSheetModal(for: window) { [weak self] response in
+            if response == .alertFirstButtonReturn { self?.onRemove?() }
+        }
+    }
+
+    func showRemoveButton(_ show: Bool) {
+        remove.isHidden = !show
+        needsLayout = true
+    }
+
+    func clearSettings() {
+        for suffix in ["", ".source", ".expanded"] { defaults.removeObject(forKey: settingsKey + suffix) }
+        let prefix = settingsKey + ".query."
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
+            if UUID(uuidString: String(key.dropFirst(prefix.count))) != nil { defaults.removeObject(forKey: key) }
+        }
+    }
+
+    func open(settingsKey: String, accountID: UUID?, accounts: TodoAccounts) {
         self.accounts = accounts
         ownerID = accountID
-        settingsKey = "YouTrek.SmartArea.\(accountID?.uuidString ?? "local").\(documentKey)"
+        self.settingsKey = settingsKey
         isExpanded = defaults.bool(forKey: settingsKey + ".expanded")
         disclosure.isEnabled = true
         accountPicker.removeAllItems()
@@ -162,6 +306,7 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
         defaults.set(isExpanded, forKey: settingsKey + ".expanded")
         updateHeader()
         restart()
+        onExpansionChange?()
         if isExpanded, search != nil, query.isEmpty { window?.makeFirstResponder(field) }
     }
 
@@ -176,7 +321,6 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
         field.isHidden = copyIDs.isHidden
         scroll.isHidden = !isExpanded || search == nil
         message.isHidden = !isExpanded
-        onExpansionChange?()
         needsLayout = true
     }
 
@@ -202,6 +346,7 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
     }
 
     func stop() {
+        updatedAt = nil
         refreshTask?.cancel()
         refreshTask = nil
     }
@@ -224,6 +369,7 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
         }
         refreshTask = Task { [weak self, query, interval] in
             while !Task.isCancelled {
+                self?.updatedAt = nil
                 self?.status.stringValue = "Updating…"
                 self?.showMessage("Loading issues…")
                 do {
@@ -246,10 +392,17 @@ final class TodoSmartArea: NSView, NSTableViewDataSource, NSTableViewDelegate, N
 
     private func showResults(_ issues: [IssuePreview]) {
         table.replaceResults(issues)
-        let count = issues.count == 1 ? "1 issue" : "\(issues.count) issues"
-        status.stringValue = "\(count) · Updated \(Date.now.formatted(date: .omitted, time: .shortened))"
-        status.toolTip = "Refreshes every minute"
+        updatedAt = Date.now.formatted(date: .omitted, time: .shortened)
+        updateResultCount()
         showMessage("No matching issues")
+    }
+
+    private func updateResultCount() {
+        guard let updatedAt else { return }
+        let count = table.issues.count == 1 ? "1 issue" : "\(table.issues.count) issues"
+        let full = "\(count) · Updated \(updatedAt)"
+        status.stringValue = status.frame.width < 175 ? count : full
+        status.toolTip = "\(full) · Refreshes every minute"
     }
 
     private func showError(_ error: Error) {

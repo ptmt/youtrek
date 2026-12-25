@@ -162,6 +162,32 @@ final class YouTrackIssueRepositoryTests: XCTestCase {
         XCTAssertTrue(queryItems.contains(where: { $0.name == "query" && $0.value?.contains("sort by: updated desc") == true }))
     }
 
+    func testCreateIssuePreviewOnlySendsSelectedProjectAndSummary() async throws {
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(url.path, "/yt/api/issues")
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer TEST")
+            let data = Data(#"{"id":"0-42","idReadable":"YT-42","summary":"Think again","customFields":[{"name":"State","value":{"name":"New"}}]}"#.utf8)
+            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, data)
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let repository = YouTrackIssueRepository(
+            configuration: .init(baseURL: URL(string: "https://example.test/yt/api")!, tokenProvider: .constant("TEST")),
+            session: URLSession(configuration: configuration)
+        )
+        let result = try await repository.createIssuePreview(projectID: "0-7", title: "Think again")
+        XCTAssertEqual(result, IssuePreview(readableID: "YT-42", title: "Think again", status: "New"))
+        XCTAssertEqual(MockURLProtocol.requests.count, 1)
+        let request = try XCTUnwrap(MockURLProtocol.lastRequest)
+        let body = try XCTUnwrap(request.resolvedBody())
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(Set(payload.keys), ["project", "summary"])
+        XCTAssertEqual(payload["summary"] as? String, "Think again")
+        XCTAssertEqual(payload["project"] as? [String: String], ["id": "0-7"])
+    }
+
     func testCreateIssueBuildsPayloadAndDecodesResponse() async throws {
         let sampleResponse = """
         {
