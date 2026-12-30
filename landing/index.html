@@ -149,6 +149,10 @@
         .screens {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+
+        .screen-card.desktop {
+          grid-column: 1 / -1;
+        }
       }
 
       @media (max-width: 640px) {
@@ -225,24 +229,6 @@
         z-index: 1;
       }
 
-      .shot-line {
-        height: 10px;
-        border-radius: 999px;
-        background: rgba(238, 243, 255, 0.22);
-      }
-
-      .shot-line.short {
-        width: 48%;
-      }
-
-      .shot-line.medium {
-        width: 72%;
-      }
-
-      .shot-line.long {
-        width: 90%;
-      }
-
       .screen-card.cli .shot-frame {
         background: linear-gradient(145deg, rgba(12, 24, 42, 0.92), rgba(10, 20, 34, 0.95));
       }
@@ -251,8 +237,20 @@
         background: linear-gradient(145deg, rgba(18, 20, 36, 0.92), rgba(10, 18, 30, 0.95));
       }
 
-      .screen-card.desktop .shot-frame {
-        background: linear-gradient(145deg, rgba(12, 18, 32, 0.92), rgba(12, 22, 40, 0.92));
+      .screen-card.desktop {
+        background: radial-gradient(ellipse at center, rgba(77, 149, 215, 0.32), transparent 78%), var(--panel);
+      }
+
+      .desktop-window {
+        /* Let the transparent macOS shadow extend into the card padding. */
+        margin: -12px -18px -18px;
+        cursor: zoom-in;
+      }
+
+      .desktop-window img {
+        display: block;
+        width: 100%;
+        height: auto;
       }
 
       footer {
@@ -395,21 +393,16 @@ Commands:
         <article class="screen-card desktop">
           <div>
             <h2>Desktop</h2>
-            <p>Native macOS app with focus on speed. Offline first. Downloads as much as possible locally, sync periodically.</p>
+            <p>Mix notes, tasks, and live YouTrack issues in a native macOS app.</p>
           </div>
-          <div class="shot-frame" role="img" aria-label="Desktop screenshot">
-            <div class="shot-bar">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-            <div class="shot-body">
-              <div class="shot-line long"></div>
-              <div class="shot-line long"></div>
-              <div class="shot-line medium"></div>
-              <div class="shot-line short"></div>
-            </div>
-          </div>
+          <a class="desktop-window" href="./youtrek-todo.png" aria-label="View the full-size YouTrek screenshot">
+            <img
+              src="./youtrek-todo.png"
+              width="1716"
+              height="1824"
+              alt="YouTrek on macOS showing a to-do list with inline issue statuses and seven YouTrack results below."
+            />
+          </a>
         </article>
       </section>
 
